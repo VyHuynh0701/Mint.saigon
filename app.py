@@ -1,4 +1,4 @@
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from io import BytesIO
 from pathlib import Path
 
@@ -36,7 +36,14 @@ STYLE = """
 
 
 def load_logo():
-    with Image.open(ROOT / "logo.png") as original:
+    try:
+        original = Image.open(ROOT / "logo.png")
+    except OSError:
+        with Image.open(BytesIO(b64decode(SLOTH_MASK))) as mask:
+            logo = Image.new("RGBA", mask.size, "#39251f")
+            logo.putalpha(mask)
+        return logo
+    with original:
         rgba = original.convert("RGBA")
     paper = Image.new("RGBA", rgba.size, "white")
     paper.alpha_composite(rgba)
@@ -87,29 +94,3 @@ def main():
         format_func=lambda code: "Tiếng Việt" if code == "vi" else "English")
     st.session_state.lang = lang
     vi = lang == "vi"
-
-    def preview_menu():
-        st.caption("Khu vực hiển thị thực đơn của cửa hàng." if vi else "Your store menu appears here.")
-
-    store_path = "pages/1_Storefront.py"
-    store = st.Page(store_path if (ROOT / store_path).is_file() else preview_menu,
-                    title=t("nav_store") if project else "Menu", icon="🛍️", default=True)
-    pages = [store]
-    if (ROOT / "pages/2_Admin.py").is_file():
-        pages.append(st.Page("pages/2_Admin.py", title=t("nav_admin") if project else "Admin", icon="🔐"))
-    page = st.navigation(pages)
-    stylesheet = ROOT / "style.css"
-    if stylesheet.is_file():
-        st.markdown("<style>" + stylesheet.read_text(encoding="utf-8") + "</style>", unsafe_allow_html=True)
-    if page.url_path == store.url_path:
-        st.markdown(hero(logo, vi), unsafe_allow_html=True)
-        st.markdown('<div id="mint-guide"></div>', unsafe_allow_html=True)
-        with st.expander("Cách đặt món" if vi else "How to order"):
-            st.write("Mở menu bên dưới, chọn món bạn thích rồi làm theo hướng dẫn của cửa hàng."
-                     if vi else "Browse the menu below, choose your items and follow the store instructions.")
-        st.markdown('<div id="mint-menu"></div>', unsafe_allow_html=True)
-    page.run()
-
-
-if __name__ == "__main__":
-    main()
