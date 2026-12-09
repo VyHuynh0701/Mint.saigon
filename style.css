@@ -1,11 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
 
 html, body, [class*="css"] {
     font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
     color: #2C1A15;
 }
 
-/* Nền tổng thể màu kem ấm nhẹ giúp tách biệt rõ các khung thẻ màu trắng */
+/* Nền tổng thể màu kem ấm nhẹ */
 .stApp {
     background-color: #FAF7F2 !important;
 }
@@ -16,7 +16,7 @@ html, body, [class*="css"] {
     max-width: 1280px;
 }
 
-/* SIDEBAR XANH BẠC HÀ NHẠT DỊU MẮT */
+/* SIDEBAR XANH TIFFANY NHẠT */
 section[data-testid="stSidebar"] {
     background-color: #E6F4F3 !important;
     border-right: 1px solid #C2E3E0 !important;
@@ -48,44 +48,46 @@ div[data-baseweb="input"] input {
     font-size: 13.5px !important;
 }
 
-/* NÚT BẤM VIỀN MẢNH GỌN GÀNG */
+/* NÚT BẤM VIỀN MẢNH GIỐNG MẪU, NHẤN XANH TIFFANY & CHOCO */
 div[data-testid="stButton"] > button {
     background-color: #FFFFFF !important;
     color: #2C1A15 !important;
     font-family: 'Be Vietnam Pro', sans-serif !important;
-    font-weight: 500 !important;
+    font-weight: 400 !important;
     font-size: 13px !important;
-    border: 1px solid #C7BEB9 !important;
+    border: 1px solid #D6D3D1 !important;
     border-radius: 6px !important;
-    padding: 0.5rem 0.9rem !important;
+    padding: 0.5rem 0.85rem !important;
     box-shadow: none !important;
-    transition: all 0.15s ease;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 div[data-testid="stButton"] > button:hover {
-    background-color: #E6F4F3 !important;
+    background-color: #F2FBF9 !important;
     border-color: #0ABAB5 !important;
-    color: #1A0F0C !important;
+    color: #2C1A15 !important;
+    box-shadow: none !important;
+    transform: none;
 }
 div[data-testid="stButton"] > button p {
     color: #2C1A15 !important;
     font-size: 13px !important;
-    font-weight: 500 !important;
+    font-weight: 400 !important;
 }
 div[data-testid="stButton"] > button:disabled {
-    background-color: #F5F3F0 !important;
-    border-color: #E2DDD9 !important;
-    color: #8D817C !important;
+    background-color: #FAFAFA !important;
+    border-color: #E5E7EB !important;
+    color: #8C8582 !important;
 }
 div[data-testid="stButton"] > button:disabled p {
-    color: #8D817C !important;
+    color: #8C8582 !important;
 }
 
-/* BANNER KHUYẾN MÃI (Phủ cả class cũ/mới để không bị mất nền) */
+/* BANNER CHOCO + TIFFANY */
 .mint-hero, .mint-banner, .promo-banner, .hero-banner {
-    background: linear-gradient(125deg, #2C1A15 0%, #4A2C23 60%, #088F8A 100%) !important;
-    border-radius: 14px !important;
+    background: linear-gradient(125deg, #2C1A15 0%, #4A2C23 58%, #088F8A 100%) !important;
+    border-radius: 12px !important;
     padding: 24px 28px !important;
-    box-shadow: 0 8px 20px rgba(44, 26, 21, 0.12) !important;
+    box-shadow: 0 6px 18px rgba(44, 26, 21, 0.1) !important;
     margin-bottom: 24px !important;
     color: #FFFFFF !important;
 }
@@ -98,16 +100,16 @@ div[data-testid="stButton"] > button:disabled p {
     color: #1A0F0C !important;
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 1px;
+    letter-spacing: 0.9px;
     padding: 4px 12px;
     border-radius: 999px;
     margin-bottom: 10px;
 }
 .mint-hero-title, .mint-banner h1, .mint-banner h2 {
-    font-family: 'Cormorant Garamond', serif !important;
-    font-size: 32px !important;
-    font-weight: 700 !important;
-    line-height: 1.2 !important;
+    font-family: 'Be Vietnam Pro', sans-serif !important;
+    font-size: 26px !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
     color: #FFFFFF !important;
     margin: 0 0 6px 0 !important;
 }
@@ -132,18 +134,18 @@ div[data-testid="stButton"] > button:disabled p {
 }
 .section-caption {
     font-size: 13px;
-    color: #6D5D57;
+    color: #6E625D;
     margin: 4px 0 16px 0;
 }
 
-/* THẺ SẢN PHẨM MENU */
+/* KHUNG THẺ SẢN PHẨM GIỐNG MẪU (Viền mỏng sáng màu, góc bo nhẹ) */
 .drink-card {
     background: #FFFFFF !important;
-    border: 1px solid #E5DDD8 !important;
+    border: 1px solid #ECEAE6 !important;
     border-radius: 8px !important;
     overflow: hidden;
     margin-bottom: 8px;
-    transition: border-color 0.2s ease;
+    transition: border-color 0.15s ease;
 }
 .drink-card:hover {
     border-color: #0ABAB5 !important;
@@ -153,7 +155,7 @@ div[data-testid="stButton"] > button:disabled p {
     width: 100%;
     height: 210px;
     overflow: hidden;
-    background: #EFECE8;
+    background: #F4F2EF;
 }
 .drink-img-wrap img {
     width: 100%;
@@ -174,7 +176,7 @@ div[data-testid="stButton"] > button:disabled p {
     letter-spacing: 0.3px;
 }
 .drink-body {
-    padding: 14px 16px 12px 16px;
+    padding: 16px 18px 14px 18px;
 }
 .drink-header {
     display: flex;
@@ -182,36 +184,43 @@ div[data-testid="stButton"] > button:disabled p {
     align-items: baseline;
     gap: 8px;
 }
+
+/* Tên món: Title Case, 15.5px, đậm vừa như ảnh mẫu */
 .drink-name {
     font-family: 'Be Vietnam Pro', sans-serif;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 15.5px;
+    font-weight: 500;
     color: #2C1A15;
-    line-height: 1.4;
+    line-height: 1.35;
 }
+
+/* Thành phần: chữ hoa nhỏ 12px, giãn cách rộng trước đường kẻ ngang */
 .drink-desc {
     font-family: 'Be Vietnam Pro', sans-serif;
     font-size: 12px;
     font-weight: 400;
-    color: #5D4E48;
+    color: #6B6662;
     text-transform: uppercase;
     letter-spacing: 0.02em;
     line-height: 1.5;
-    margin: 6px 0 12px 0;
-    padding-bottom: 12px;
-    min-height: 50px;
-    border-bottom: 1px solid #EDE7E3;
+    margin: 10px 0 0 0;
+    padding-bottom: 24px;
+    min-height: 62px;
+    border-bottom: 1px solid #EAE7E2;
 }
+
+/* Hàng giá & M / L nằm dưới đường kẻ ngang */
 .drink-price-row {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+    padding-top: 12px;
 }
 .drink-price {
     font-family: 'Be Vietnam Pro', sans-serif;
     font-size: 14.5px;
-    font-weight: 500;
-    color: #078A85;
+    font-weight: 400;
+    color: #2C1A15;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
@@ -219,13 +228,14 @@ div[data-testid="stButton"] > button:disabled p {
     font-family: 'Be Vietnam Pro', sans-serif;
     font-size: 12px;
     font-weight: 400;
-    color: #7A6B65;
+    color: #78736E;
+    letter-spacing: 0.03em;
 }
 
 /* GIỎ HÀNG TRỐNG */
 .empty-bag-box {
     background: #FFFFFF;
-    border: 1.5px dashed #B5DCD8;
+    border: 1px dashed #B8DFDC;
     border-radius: 8px;
     padding: 28px 20px;
     text-align: center;
@@ -238,6 +248,7 @@ div[data-testid="stButton"] > button:disabled p {
     line-height: 48px;
     border-radius: 50%;
     background: #E6F4F3;
+    color: #088F8A;
     font-size: 20px;
     margin: 0 auto 10px auto;
 }
