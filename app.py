@@ -60,12 +60,10 @@ MENU_ITEMS = [
 
 
 def load_image_base64(filename: str) -> str:
-    """Chuyển ảnh cục bộ sang Base64 để hiển thị trực tiếp trong thẻ HTML."""
     img_path = Path(__file__).parent / filename
     if img_path.exists():
         encoded = base64.b64encode(img_path.read_bytes()).decode("utf-8")
         return f"data:image/png;base64,{encoded}"
-    # Ảnh giữ chỗ nếu chưa đặt file ảnh vào thư mục
     return (
         "data:image/svg+xml;utf8,"
         "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'>"
@@ -140,7 +138,6 @@ CSS = """
     letter-spacing: 0.01em;
 }
 
-/* Giữ chiều cao tối thiểu để đường kẻ ngang thẳng hàng giữa các cột */
 .mint-ingredients {
     font-size: 12px;
     font-weight: 400;
@@ -210,20 +207,30 @@ CSS = """
 cards_html = []
 for item in MENU_ITEMS:
     img_src = load_image_base64(item["image"])
+    name = item["name"]
+    ingredients = item["ingredients"]
+    price = f"{item['price_m']} / {item['price_l']}"
     btn_html = (
         '<button class="mint-btn active">Đặt món</button>'
         if item["available"]
         else '<button class="mint-btn" disabled>Chưa mở đặt món</button>'
     )
-    cards_html.append(
+    card_html = (
         f'<div class="mint-card">'
-        f'<img src="{img_src}" alt="{item["name"]}" class="mint-card-img" />'
+        f'<img src="{img_src}" alt="{name}" class="mint-card-img" />'
         f'<div class="mint-card-body">'
-        f'<div class="mint-title">{item["name"]}</div>'
-        f'<div class="mint-ingredients">{item["ingredients"]}</div>'
+        f'<div class="mint-title">{name}</div>'
+        f'<div class="mint-ingredients">{ingredients}</div>'
         f'<hr class="mint-divider" />'
         f'<div class="mint-price-row">'
-        f'<span class="mint-price">{item["price_m"]} / {item["price_l"]}</span>'
+        f'<span class="mint-price">{price}</span>'
         f'<span class="mint-size">M / L</span>'
         f'</div>'
         f'{btn_html}'
+        f'</div>'
+        f'</div>'
+    )
+    cards_html.append(card_html)
+
+full_html = f'{CSS}<div class="mint-menu-grid">{"".join(cards_html)}</div>'
+st.markdown(full_html, unsafe_allow_html=True)
