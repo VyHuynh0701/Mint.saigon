@@ -82,15 +82,15 @@ def main():
     small.thumbnail(icon.size, Image.Resampling.LANCZOS)
     icon.paste(small, ((128-small.width)//2, (128-small.height)//2))
     st.set_page_config(page_title="Mint.saigon | Artisan Cacao", page_icon=icon,
-                       layout="wide", initial_sidebar_state="collapsed")
+                       layout="wide", initial_sidebar_state="expanded")
 
-    project = (ROOT / "store_data.py").is_file()
-    if project:
-        from store_data import init_state, t
-        init_state()
-    st.session_state.setdefault("lang", "vi")
-    lang = st.sidebar.selectbox("Ngôn ngữ / Language", ["vi", "en"],
-        index=int(st.session_state.lang == "en"),
-        format_func=lambda code: "Tiếng Việt" if code == "vi" else "English")
-    st.session_state.lang = lang
-    vi = lang == "vi"
+    from store_data import init_state, t
+
+    init_state()
+    stylesheet = ROOT / "style.css"
+    if stylesheet.is_file():
+        st.markdown("<style>" + stylesheet.read_text(encoding="utf-8") + "</style>", unsafe_allow_html=True)
+
+    with st.sidebar:
+        st.markdown(
+            '<div style="padding:4px 0 12px">'
