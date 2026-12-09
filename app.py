@@ -1,9 +1,27 @@
 import streamlit as st
+from PIL import Image
 from store_data import init_state, t, COLORS
+
+def load_square_icon(path: str):
+    try:
+        img = Image.open(path).convert("RGBA")
+        # Tự động xóa nền trắng thành trong suốt
+        pixels = [
+            (255, 255, 255, 0) if (r > 240 and g > 240 and b > 240) else (r, g, b, a)
+            for r, g, b, a in img.getdata()
+        ]
+        img.putdata(pixels)
+        # Căn giữa thành hình vuông 1:1 để icon không bị nhỏ trên tab trình duyệt
+        size = max(img.size)
+        square = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        square.paste(img, ((size - img.width) // 2, (size - img.height) // 2))
+        return square
+    except Exception:
+        return "🍫"
 
 st.set_page_config(
     page_title="Mint.saigon | Artisan Cacao",
-    page_icon="🍫",
+    page_icon=load_square_icon("icon.png"),
     layout="wide",
     initial_sidebar_state="expanded",
 )
