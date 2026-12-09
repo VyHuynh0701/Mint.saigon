@@ -1,96 +1,198 @@
-"""Product grid for the Mint.saigon storefront."""
 import random
 from datetime import datetime
-from html import escape
-from urllib.parse import urlencode
-
-import streamlit.components.v1 as components
-
 import streamlit as st
-import base64
-from pathlib import Path
-import store_data
+import streamlit.components.v1 as components
+from store_data import (
+    t,
+    format_vnd,
+    get_drink_image_uri,
+    calculate_cart_totals,
+    render_invoice_html,
+    COLORS,
+)
 
-t = store_data.t
+# 1. BANNER KHUYẾN MÃI "MUA 2 TẶNG 1"
+if st.session_state.promo_active:
+    st.markdown(
+        f"""
+        <div class="mint-banner">
+            <span class="mint-badge">{t('banner_badge')}</span>
+            <h1 style="margin:0;font-size:28px;color:#FFFFFF;">{t('banner_title')}</h1>
+            <p style="margin:8px 0 0 0;font-size:15px;color:#E6F8F7;">{t('banner_sub')}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-# Compatibility with earlier store_data versions.
-def _default_format_vnd(amount):
-    return f"{amount:,.0f}₫".replace(",", ".")
+col_menu, col_cart = st.columns([1.85, 1.15], gap="large")
 
+# 2. DANH SÁCH MENU CACAO
+with col_menu:
+    st.markdown(f"### 🍫 {t('menu_heading')}")
+    cols = st.columns(2)
+    for idx, item in enumerate(st.session_state.menu):
+        with cols[idx % 2]:
+            img_uri = get_drink_image_uri(item["image"], item["name"])
+            desc = item["desc_vi"] if st.session_state.lang == "vi" else item["desc_en"]
+            st.markdown(
+                f"""
+                <div class="drink-card">
+                    <img src="{img_uri}" style="width:100%;height:210px;object-fit:cover;border-radius:12px;margin-bottom:10px;"/>
+                    <div>
+                        <span class="drink-tag">{item['tag']}</span>
+                        <strong style="font-size:17px;color:{COLORS['choco']};">{item['name']}</strong>
+                    </div>
+                    <p style="font-size:13px;color:{COLORS['choco_mid']};margin:6px 0;min-height:38px;">{desc}</p>
+                    <div style="font-size:16px;font-weight:800;color:{COLORS['tiffany']};">
+                        {format_vnd(item['price'])}
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            if item["available"]:
+                if st.button(f"{t('add_to_cart')} • {item['name']}", key=f"add_{item['id']}", use_container_width=True):
+                    st.session_state.cart[item["id"]] = st.session_state.cart.get(item["id"], 0) + 1
+                    st.rerun()
+            else:
+                st.button(t("out_of_stock"), key=f"out_{item['id']}", disabled=True, use_container_width=True)
 
-def _default_get_drink_image_uri(image_path, drink_name, drink_id=""):
-    if image_path and Path(image_path).is_file():
-        path = Path(image_path)
-        ext = path.suffix[1:].lower() or "png"
-        return f"data:image/{ext};base64," + base64.b64encode(path.read_bytes()).decode()
-    colors = {"cacao_mint":"#81D8D0","cacao_dua":"#F5F5F0","cacao_banana":"#E6C97A",
-              "triple_cacao":"#4E342E","dou_cacao":"#4E342E"}
-    top = colors.get(drink_id, "#6D4C41")
-    garnish = {
-        "cacao_mint": '<ellipse cx="220" cy="80" rx="17" ry="7" fill="#398157"/>',
-        "cacao_biscoff": '<rect x="205" y="67" width="28" height="36" rx="4" fill="#C67C3B"/>',
-        "cacao_oreo": '<circle cx="224" cy="82" r="16" fill="#282320"/>',
-        "cacao_banana": '<circle cx="228" cy="84" r="14" fill="#F9E076"/>',
-        "cacao_dua": '<path d="M180 87 Q201 77 221 87" stroke="#D7A86E" stroke-width="5" fill="none"/>',
-    }.get(drink_id, "")
-    foam = '<path d="M154 89 Q200 77 246 89 L243 109 Q200 103 157 109Z" fill="#fff4df"/>' if drink_id in {"tiramisu_cacao","cacao_cheese_foam","cacao_oreo","cacao_biscoff"} else ""
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="400" height="270" viewBox="0 0 400 270">
-    <defs><linearGradient id="d" x2="0" y2="1"><stop stop-color="{top}"/><stop offset="1" stop-color="#3e2723"/></linearGradient></defs>
-    <rect width="400" height="270" fill="#d9f1ed"/><circle cx="200" cy="145" r="92" fill="#eefaf8"/>
-    <ellipse cx="200" cy="226" rx="46" ry="8" opacity=".13"/><path d="M175 49l19 84" stroke="#0abab5" stroke-width="7"/>
-    <path d="M152 84h96l-13 135q-1 5-8 5h-55q-6 0-7-6Z" fill="url(#d)" stroke="white" stroke-width="3"/>
-    <path d="M162 140q25-13 45 7t34-2l-5 45q-30-16-54 4l-17-9Z" fill="#f5ebe0" opacity=".32"/>
-    {foam}{garnish}<path d="M164 98l8 110" stroke="white" opacity=".45" stroke-width="3"/></svg>"""
-    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+# 3. GIỎ HÀNG, GIAO HÀNG, CHUYỂN KHOẢN VIETQR & IN HÓA ĐƠN
+with col_cart:
+    st.markdown(f"### 🧾 {t('cart_heading')}")
+    totals = calculate_cart_totals()
 
+    if totals["total_cups"] == 0:
+        st.info(t("cart_empty"))
+    else:
+        # Hiển thị các món đã chọn
+        for line in totals["line_items"]:
+            c1, c2, c3, c4 = st.columns([2.4, 0.7, 0.7, 1.2])
+            c1.markdown(f"**{line['name']}**")
+            if c2.button("➖", key=f"dec_{line['id']}"):
+                st.session_state.cart[line["id"]] -= 1
+                if st.session_state.cart[line["id"]] <= 0:
+                    del st.session_state.cart[line["id"]]
+                st.rerun()
+            if c3.button("➕", key=f"inc_{line['id']}"):
+                st.session_state.cart[line["id"]] += 1
+                st.rerun()
+            c4.markdown(f"<div style='text-align:right;font-weight:700;'>{format_vnd(line['line_total'])}</div>", unsafe_allow_html=True)
 
-def _default_calculate_cart_totals():
-    menu = {item["id"]: item for item in st.session_state.menu}
-    prices, lines = [], []
-    for item_id, qty in st.session_state.cart.items():
-        if qty > 0 and item_id in menu:
-            item = menu[item_id]
-            price = item["price"]
-            prices.extend([price] * qty)
-            lines.append(dict(id=item_id, name=item["name"], qty=qty, price=price, line_total=price * qty))
-    free = len(prices) // 3 if st.session_state.promo_active else 0
-    return dict(line_items=lines, total_cups=len(prices), free_cups=free,
-                subtotal=sum(prices), discount=sum(sorted(prices)[:free]))
+        if totals["free_cups"] > 0:
+            st.success(f"{t('promo_applied')} ({t('free_cups')}: **{totals['free_cups']}**)")
 
+        st.divider()
 
-def _default_render_invoice_html(order):
-    details = [("Mã đơn", order["order_id"]), ("Thời gian", order["created_at"]),
-               ("Khách hàng", f"{order['customer']} • {order['phone']}"), ("Nhận hàng", order["delivery_type"]),
-               ("Địa chỉ", order["address"]), ("Thanh toán", order["payment"])]
-    info = "".join(f"<div><b>{label}:</b> {value}</div>" for label,value in details)
-    rows = "".join(f"<tr><td>{i['name']}</td><td>{i['qty']}</td><td align='right'>{format_vnd(i['qty']*i['price'])}</td></tr>" for i in order["items"])
-    totals = [("Tạm tính",order["subtotal"]),("Ưu đãi Mua 2 Tặng 1",-order["discount"]),
-              ("Phí giao hàng",order["shipping"]),("TỔNG CỘNG",order["total"])]
-    amounts = "".join(f"<div style='display:flex;justify-content:space-between'><span>{k}</span><b>{format_vnd(v)}</b></div>" for k,v in totals)
-    return f"""<div style="max-width:420px;margin:12px auto;padding:24px;background:white;color:#2c1a15;border:1px solid #0abab5;border-radius:18px;font:14px/1.7 sans-serif">
-    <h2 style="text-align:center">MINT.SAIGON</h2><p style="text-align:center">Artisan Cacao &amp; Chocolate Bar</p><hr>{info}
-    <table style="width:100%"><thead><tr><th align="left">Món</th><th>SL</th><th align="right">Thành tiền</th></tr></thead>
-    <tbody>{rows}</tbody></table><hr>{amounts}<p style="text-align:center">Cảm ơn bạn đã đồng hành cùng <strong>Mint.saigon</strong></p></div>"""
+        # Hình thức giao hàng
+        delivery_option = st.radio(
+            t("delivery_method"),
+            options=["ship", "pickup"],
+            format_func=lambda x: t("delivery_ship") if x == "ship" else t("delivery_pickup"),
+        )
+        cust_name = st.text_input(t("cust_name"), placeholder="VD: Trần Thảo Vy")
+        cust_phone = st.text_input(t("cust_phone"), placeholder="VD: 0909 888 777")
+        cust_address = (
+            st.text_input(t("cust_address"), placeholder="VD: 45 Lê Lợi, Quận 1, TP.HCM")
+            if delivery_option == "ship"
+            else "Nhận tại quầy Mint.saigon (Quận 1, TP.HCM)"
+        )
+        cust_note = st.text_input(t("cust_note"))
 
-format_vnd = getattr(store_data, "format_vnd", _default_format_vnd)
-get_drink_image_uri = getattr(store_data, "get_drink_image_uri", _default_get_drink_image_uri)
-calculate_cart_totals = getattr(store_data, "calculate_cart_totals", _default_calculate_cart_totals)
-render_invoice_html = getattr(store_data, "render_invoice_html", _default_render_invoice_html)
+        # Tính phí ship
+        after_discount = totals["subtotal"] - totals["discount"]
+        shipping_fee = 0 if (delivery_option == "pickup" or after_discount >= 150000) else 20000
+        grand_total = after_discount + shipping_fee
 
-CARD_STYLE = """
-<style>
-.mint-product {background:#fff;color:#2c1a15;border:1px solid #dccfc8;
-border-radius:8px;overflow:hidden;font-family:inherit}
-.mint-product img {width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#e8f6f5}
-.mint-product .mint-details {padding:16px;display:flex;flex-direction:column}
-.mint-product h3 {margin:0;padding:0;color:#2c1a15;font-size:1.23rem;line-height:1.3;min-height:2.6em}
-.mint-product p {margin:12px 0 20px;color:#5a4942;font-size:.82rem;
-line-height:1.55;min-height:6.2em;text-transform:uppercase}
-.mint-product .mint-price {border-top:1px solid #d9e4e1;padding-top:12px;
-font-weight:650;color:#2c1a15;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.mint-price small {color:#126c68;font-size:.72rem;text-align:right}
-</style>
-"""
+        # Phương thức thanh toán (Chuyển khoản / Tiền mặt)
+        payment_option = st.radio(
+            t("payment_method"),
+            options=["transfer", "cod"],
+            format_func=lambda x: t("pay_transfer") if x == "transfer" else t("pay_cod"),
+        )
 
+        # Tổng kết tiền
+        st.markdown(
+            f"""
+            <div style="background:#FFFFFF;padding:14px;border-radius:12px;border:1.5px solid {COLORS['tiffany']};margin:10px 0;">
+                <div style="display:flex;justify-content:space-between;">
+                    <span>{t('subtotal')} ({totals['total_cups']} ly):</span><b>{format_vnd(totals['subtotal'])}</b>
+                </div>
+                <div style="display:flex;justify-content:space-between;color:{COLORS['tiffany']};">
+                    <span>{t('discount')}:</span><b>-{format_vnd(totals['discount'])}</b>
+                </div>
+                <div style="display:flex;justify-content:space-between;">
+                    <span>{t('shipping_fee')}:</span><b>{format_vnd(shipping_fee)}</b>
+                </div>
+                <hr style="margin:8px 0;"/>
+                <div style="display:flex;justify-content:space-between;font-size:18px;color:{COLORS['choco']};">
+                    <b>{t('total')}:</b><b>{format_vnd(grand_total)}</b>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-def _add_drink(item_id):
+        # Hiển thị mã QR chuyển khoản tự động theo đúng số tiền
+        if payment_option == "transfer":
+            bank = st.session_state.bank_info
+            qr_url = (
+                f"https://img.vietqr.io/image/{bank['bank_id']}-{bank['account_no']}-compact2.png"
+                f"?amount={grand_total}&addInfo=MINT%20SAIGON&accountName={bank['account_name']}"
+            )
+            st.info(f"{t('qr_guide')} **{format_vnd(grand_total)}**")
+            st.image(qr_url, width=230)
+
+        # Nút đặt hàng & xuất hóa đơn
+        if st.button(t("place_order"), use_container_width=True):
+            if not cust_name.strip() or not cust_phone.strip():
+                st.warning("Vui lòng nhập tên và số điện thoại trước khi đặt hàng!")
+            else:
+                order_id = f"MINT-{random.randint(1002, 9999)}"
+                new_order = {
+                    "order_id": order_id,
+                    "created_at": datetime.now().strftime("%d/%m/%Y %H:%M"),
+                    "customer": cust_name.strip(),
+                    "phone": cust_phone.strip(),
+                    "delivery_type": "Giao hàng tận nơi" if delivery_option == "ship" else "Nhận tại quán",
+                    "address": f"{cust_address} ({cust_note})" if cust_note else cust_address,
+                    "payment": "Chuyển khoản (VietQR)" if payment_option == "transfer" else "Tiền mặt",
+                    "items": totals["line_items"],
+                    "subtotal": totals["subtotal"],
+                    "discount": totals["discount"],
+                    "shipping": shipping_fee,
+                    "total": grand_total,
+                    "status": "Chờ xác nhận",
+                }
+                st.session_state.orders.insert(0, new_order)
+                st.session_state.last_invoice = new_order
+                st.session_state.cart = {}
+                st.rerun()
+
+    # HIỂN THỊ HÓA ĐƠN & NÚT IN HÓA ĐƠN SAU KHI ĐẶT
+    if st.session_state.last_invoice:
+        inv = st.session_state.last_invoice
+        st.success(f"{t('order_success')} **{inv['order_id']}**")
+        invoice_html = render_invoice_html(inv)
+        st.markdown(invoice_html, unsafe_allow_html=True)
+
+        c_print, c_dl = st.columns(2)
+        with c_print:
+            # Nút kích hoạt hộp thoại in của trình duyệt
+            components.html(
+                f"""
+                <button onclick="window.parent.print()" style="width:100%;padding:10px;background:#3E2723;
+                        color:#FFFFFF;border:none;border-radius:10px;font-weight:bold;cursor:pointer;">
+                    {t('print_btn')}
+                </button>
+                """,
+                height=50,
+            )
+        with c_dl:
+            st.download_button(
+                label=t("download_btn"),
+                data=invoice_html,
+                file_name=f"HoaDon_{inv['order_id']}.html",
+                mime="text/html",
+                use_container_width=True,
+            )
