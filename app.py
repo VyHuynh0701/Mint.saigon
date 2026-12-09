@@ -6,13 +6,11 @@ from store_data import init_state, t, COLORS
 def load_square_icon(path: str):
     try:
         img = Image.open(path).convert("RGBA")
-        # Tự động xóa nền trắng thành trong suốt
         pixels = [
             (255, 255, 255, 0) if (r > 240 and g > 240 and b > 240) else (r, g, b, a)
             for r, g, b, a in img.getdata()
         ]
         img.putdata(pixels)
-        # Căn giữa thành hình vuông 1:1 để icon sắc nét trên tab trình duyệt
         size = max(img.size)
         square = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         square.paste(img, ((size - img.width) // 2, (size - img.height) // 2))
@@ -41,132 +39,141 @@ st.markdown(
     }}
 
     .stApp {{
-        background-color: {COLORS['cream']};
+        background-color: #FAF7F2;
     }}
 
     .block-container {{
-        padding-top: 2rem;
+        padding-top: 1.8rem;
         padding-bottom: 3rem;
         max-width: 1280px;
     }}
 
-    /* Sidebar màu Espresso Choco */
+    /* SIDEBAR SÁNG MÁT MẮT (Tiffany Mist + Chữ Nâu Đậm dễ đọc) */
     section[data-testid="stSidebar"] {{
-        background-color: {COLORS['choco']};
-        border-right: 1px solid rgba(129, 216, 208, 0.18);
+        background-color: #E4F4F3;
+        border-right: 1px solid #BCE3E0;
     }}
-    section[data-testid="stSidebar"] * {{
-        color: #FAF7F2 !important;
+    section[data-testid="stSidebar"] label,
+    section[data-testid="stSidebar"] p,
+    section[data-testid="stSidebar"] span {{
+        color: #2C1A15 !important;
+        font-weight: 500;
     }}
+    /* Ô chọn ngôn ngữ nền trắng chữ nâu đậm sắc nét */
     section[data-testid="stSidebar"] div[data-baseweb="select"] > div {{
-        background-color: rgba(255, 255, 255, 0.08) !important;
-        border: 1px solid rgba(129, 216, 208, 0.35) !important;
+        background-color: #FFFFFF !important;
+        border: 1.5px solid #0ABAB5 !important;
         border-radius: 10px !important;
+        color: #2C1A15 !important;
+    }}
+    section[data-testid="stSidebar"] div[data-baseweb="select"] * {{
+        color: #2C1A15 !important;
     }}
 
-    /* Nút bấm dạng Pill */
+    /* Ô nhập liệu toàn trang luôn rõ nét */
+    div[data-baseweb="input"] > div {{
+        background-color: #FFFFFF !important;
+        border: 1px solid #D7CCC8 !important;
+        border-radius: 10px !important;
+    }}
+    div[data-baseweb="input"] input {{
+        color: #2C1A15 !important;
+    }}
+
+    /* NÚT BẤM TƯƠNG PHẢN CAO (Nâu Choco đậm -> Hover xanh Tiffany) */
     div[data-testid="stButton"] > button {{
-        background-color: {COLORS['choco']};
+        background-color: #2C1A15 !important;
         color: #FFFFFF !important;
         font-family: 'Be Vietnam Pro', sans-serif;
         font-weight: 600;
         font-size: 13.5px;
         border: none;
         border-radius: 999px;
-        padding: 0.52rem 1.2rem;
-        box-shadow: 0 4px 12px rgba(44, 26, 21, 0.12);
-        transition: all 0.22s ease;
+        padding: 0.55rem 1.2rem;
+        box-shadow: 0 4px 12px rgba(44, 26, 21, 0.14);
+        transition: all 0.2s ease;
     }}
     div[data-testid="stButton"] > button:hover {{
-        background-color: {COLORS['tiffany']};
-        color: {COLORS['choco']} !important;
-        box-shadow: 0 6px 16px rgba(10, 186, 181, 0.28);
+        background-color: #089E99 !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 6px 16px rgba(8, 158, 153, 0.28);
         transform: translateY(-1px);
     }}
+    div[data-testid="stButton"] > button p {{
+        color: #FFFFFF !important;
+    }}
 
-    /* Hero Banner Boutique */
-    .mint-hero {{
-        background: linear-gradient(120deg, {COLORS['choco']} 0%, #3E251E 52%, #0B7A76 100%);
-        border-radius: 24px;
-        padding: 32px 36px;
-        position: relative;
-        overflow: hidden;
-        box-shadow: 0 14px 34px rgba(44, 26, 21, 0.14);
-        margin-bottom: 28px;
+    /* BANNER KHUYẾN MÃI (Hỗ trợ cả class cũ & mới) */
+    .mint-hero, .mint-banner {{
+        background: linear-gradient(125deg, #2C1A15 0%, #4A2C23 55%, #088F8A 100%) !important;
+        border-radius: 22px;
+        padding: 30px 34px;
+        box-shadow: 0 12px 30px rgba(44, 26, 21, 0.16);
+        margin-bottom: 26px;
     }}
-    .mint-hero::after {{
-        content: "";
-        position: absolute;
-        right: -40px;
-        top: -40px;
-        width: 240px;
-        height: 240px;
-        border-radius: 50%;
-        background: radial-gradient(circle, rgba(129,216,208,0.28) 0%, transparent 70%);
-    }}
-    .mint-pill {{
+    .mint-pill, .mint-badge {{
         display: inline-block;
-        background: rgba(129, 216, 208, 0.2);
-        border: 1px solid {COLORS['tiffany_light']};
-        color: {COLORS['tiffany_light']};
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 1.4px;
+        background-color: #0ABAB5;
+        color: #1A0F0C !important;
+        font-size: 11.5px;
+        font-weight: 800;
+        letter-spacing: 1.2px;
         padding: 5px 14px;
         border-radius: 999px;
         margin-bottom: 12px;
     }}
     .mint-hero-title {{
         font-family: 'Cormorant Garamond', serif;
-        font-size: 38px;
+        font-size: 36px;
         font-weight: 700;
-        line-height: 1.15;
-        color: #FFFFFF;
-        margin: 0 0 10px 0;
+        line-height: 1.18;
+        color: #FFFFFF !important;
+        margin: 0 0 8px 0;
     }}
     .mint-hero-sub {{
         font-size: 14.5px;
-        color: #E6F6F5;
+        color: #E0F7F6 !important;
         margin: 0;
         max-width: 680px;
         line-height: 1.55;
     }}
 
-    /* Tiêu đề section */
+    /* TIÊU ĐỀ SECTION */
     .section-serif {{
         font-family: 'Cormorant Garamond', serif;
         font-size: 30px;
         font-weight: 700;
-        color: {COLORS['choco']};
+        color: #2C1A15;
         margin: 0;
         line-height: 1.2;
     }}
     .section-caption {{
         font-size: 13.5px;
-        color: {COLORS['choco_light']};
-        margin: 4px 0 18px 0;
+        color: #6D4C41;
+        margin: 4px 0 16px 0;
     }}
 
-    /* Thẻ đồ uống */
+    /* THẺ SẢN PHẨM MENU */
     .drink-card {{
-        background: {COLORS['card_bg']};
-        border: 1px solid {COLORS['border']};
-        border-radius: 20px;
+        background: #FFFFFF;
+        border: 1px solid #E6DED9;
+        border-radius: 18px;
         overflow: hidden;
-        box-shadow: 0 8px 24px rgba(44, 26, 21, 0.045);
+        box-shadow: 0 6px 20px rgba(44, 26, 21, 0.05);
         margin-bottom: 10px;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }}
     .drink-card:hover {{
         transform: translateY(-2px);
-        box-shadow: 0 12px 28px rgba(10, 186, 181, 0.12);
+        border-color: #0ABAB5;
+        box-shadow: 0 10px 24px rgba(10, 186, 181, 0.14);
     }}
     .drink-img-wrap {{
         position: relative;
         width: 100%;
         height: 195px;
         overflow: hidden;
-        background: {COLORS['tiffany_soft']};
+        background: #E8F6F5;
     }}
     .drink-img-wrap img {{
         width: 100%;
@@ -178,14 +185,12 @@ st.markdown(
         position: absolute;
         top: 12px;
         right: 12px;
-        background: rgba(255, 255, 255, 0.92);
-        backdrop-filter: blur(6px);
-        color: {COLORS['choco']};
+        background: #2C1A15;
+        color: #81D8D0;
         font-size: 11px;
         font-weight: 700;
-        padding: 4px 10px;
+        padding: 4px 11px;
         border-radius: 999px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
     }}
     .drink-body {{
         padding: 16px 18px 14px 18px;
@@ -200,27 +205,27 @@ st.markdown(
         font-family: 'Cormorant Garamond', serif;
         font-size: 22px;
         font-weight: 700;
-        color: {COLORS['choco']};
+        color: #2C1A15;
     }}
     .drink-price {{
         font-size: 15.5px;
         font-weight: 700;
-        color: {COLORS['tiffany_dark']};
+        color: #078A85;
         white-space: nowrap;
     }}
     .drink-desc {{
         font-size: 13px;
-        color: {COLORS['choco_light']};
+        color: #5D4037;
         line-height: 1.5;
         margin: 6px 0 2px 0;
         min-height: 39px;
     }}
 
-    /* Hộp giỏ hàng trống */
+    /* HỘP GIỎ HÀNG TRỐNG */
     .empty-bag-box {{
-        background: {COLORS['card_bg']};
-        border: 1.5px dashed {COLORS['tiffany_light']};
-        border-radius: 20px;
+        background: #FFFFFF;
+        border: 1.5px dashed #0ABAB5;
+        border-radius: 18px;
         padding: 36px 24px;
         text-align: center;
         margin-top: 8px;
@@ -230,8 +235,7 @@ st.markdown(
         height: 54px;
         line-height: 54px;
         border-radius: 50%;
-        background: {COLORS['tiffany_soft']};
-        color: {COLORS['tiffany_dark']};
+        background: #E4F4F3;
         font-size: 24px;
         margin: 0 auto 12px auto;
     }}
@@ -243,11 +247,11 @@ st.markdown(
 with st.sidebar:
     st.markdown(
         """
-        <div style="padding:6px 0 12px 0;">
-            <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;letter-spacing:1px;">
+        <div style="padding:4px 0 12px 0;">
+            <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:#2C1A15;letter-spacing:0.5px;">
                 Mint.saigon
             </div>
-            <div style="font-size:11.5px;color:#81D8D0 !important;letter-spacing:1.2px;text-transform:uppercase;">
+            <div style="font-size:11px;font-weight:700;color:#078A85;letter-spacing:1.2px;text-transform:uppercase;">
                 Artisan Cacao Bar
             </div>
         </div>
