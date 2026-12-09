@@ -235,7 +235,7 @@ def init_state():
     if "bank_info" not in st.session_state:
         st.session_state.bank_info = {
             "bank_id": "MB",              # Mã ngân hàng VietQR (VD: MB, VCB, TCB, ACB)
-            "account_no": "090123456789", # Số tài khoản cửa hàng
+            "account_no": "9991183939999", # Số tài khoản cửa hàng
             "account_name": "MINT SAIGON CACAO",
         }
     if "admin_authenticated" not in st.session_state:
