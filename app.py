@@ -288,7 +288,7 @@ def load_menu():
     return [dict(row, available=bool(row["available"])) for row in rows]
 
 
-def save_product(sql, values, product_id, expected_price=None):
+def save_product(sql, values, product_id, expected_price=None, expected_fields=None):
     if not st.session_state.get("admin_authenticated", False):
         st.stop()
     with menu_db() as execute:
@@ -296,7 +296,7 @@ def save_product(sql, values, product_id, expected_price=None):
     if changed != 1:
         st.warning("Món đã thay đổi. Hãy tải lại trang trước khi sửa tiếp.")
         st.stop()
-    st.session_state.mint_saved = (product_id, expected_price)
+    st.session_state.mint_saved = (product_id, expected_price, expected_fields or {})
     st.rerun()
 
 
@@ -304,15 +304,15 @@ def show_saved_price():
     saved = st.session_state.pop("mint_saved", None)
     if not saved or not st.session_state.get("admin_authenticated"):
         return
-    product_id, expected = saved
+    product_id, expected, fields = saved
     row = next((p for p in st.session_state.menu if p["id"] == product_id), None)
     vi = st.session_state.lang == "vi"
     if expected is None and row is None:
         st.success("Đã ẩn món." if vi else "Product removed.")
-    elif row and row["price"] == expected:
+    elif row and row["price"] == expected and all(row[k] == v for k, v in fields.items()):
         st.success(("Đã lưu " if vi else "Saved ") + row["name"] + " · " + format_vnd(expected))
     else:
-        st.warning("Giá đã thay đổi. Vui lòng kiểm tra lại." if vi else "Price changed. Please check again.")
+        st.warning("Thông tin món đã thay đổi. Vui lòng kiểm tra lại." if vi else "Product details changed. Please check again.")
 
 
 def init_state():
@@ -875,9 +875,10 @@ CARD_STYLE = """
 border-radius:8px;overflow:hidden;font-family:inherit}
 .mint-product img {width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#e8f6f5}
 .mint-product .mint-details {padding:16px;display:flex;flex-direction:column}
+.mint-product h3, .mint-product p {overflow-wrap:anywhere}
 .mint-product h3 {margin:0;padding:0;color:#2c1a15;font-size:1.23rem;line-height:1.3;min-height:2.6em}
 .mint-product p {margin:12px 0 20px;color:#5a4942;font-size:.82rem;
-line-height:1.55;min-height:6.2em;text-transform:uppercase}
+line-height:1.55;min-height:6.2em;white-space:pre-line;text-transform:uppercase}
 .mint-product .mint-price {border-top:1px solid #d9e4e1;padding-top:12px;
 font-weight:650;color:#2c1a15;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mint-price small {color:#126c68;font-size:.72rem;text-align:right}
@@ -1236,32 +1237,44 @@ def admin_page():
         st.divider()
         st.subheader(f"📋 Danh sách món hiện tại ({len(st.session_state.menu)})")
         for item in sorted(st.session_state.menu, key=lambda x: x["id"] != focus_id):
-            col_img, col_info, col_act = st.columns([1, 2.5, 1.5])
-            with col_img:
-                st.image(get_drink_image_uri(item["image"], item["name"]), width=110)
-            with col_info:
-                price_update = st.number_input(
-                    f"Giá {item['name']}",
-                    min_value=10000,
-                    step=1000,
-                    value=item["price"],
-                    key=f"price_{item['id']}_{item['revision']}",
-                )
-                avail = st.checkbox("Đang mở bán", value=item["available"], key=f"avail_{item['id']}_{item['revision']}")
-                replace_img = st.file_uploader(
-                    f"Đổi ảnh {item['name']}", type=["png", "jpg", "jpeg"], key=f"img_{item['id']}_{item['revision']}"
-                )
-            with col_act:
-                if st.button("💾 Cập nhật", key=f"save_{item['id']}_{item['revision']}", use_container_width=True):
-                    image = encode_upload(replace_img) if replace_img else item["image"]
-                    save_product("""UPDATE mint.products SET price=%s,available=%s,image=%s,revision=revision+1
-                                    WHERE id=%s AND revision=%s AND NOT archived""",
-                                 (int(price_update),avail,image,item["id"],item["revision"]),
-                                 item["id"],int(price_update))
-                if st.button("🗑️ Xóa món", key=f"del_{item['id']}", use_container_width=True):
-                    save_product("""UPDATE mint.products SET archived=true,available=false,revision=revision+1
-                                    WHERE id=%s AND revision=%s AND NOT archived""",
-                                 (item["id"],item["revision"]),item["id"])
+            uid = f"{item['id']}_{item['revision']}"
+            with st.form(f"edit_{uid}", clear_on_submit=False):
+                photo, details, actions = st.columns([1, 2.5, 1.5])
+                with photo:
+                    st.image(get_drink_image_uri(item["image"], item["name"], item["id"]), width=110)
+                with details:
+                    name = st.text_input("Tên món", value=item["name"], key=f"name_edit_{uid}").strip()
+                    vi = st.text_area("Ghi chú món (tiếng Việt)", value=item["desc_vi"] or "",
+                                      height=90, key=f"note_vi_{uid}").strip()
+                    en = st.text_area("Ghi chú món (tiếng Anh)", value=item["desc_en"] or "",
+                                      height=90, key=f"note_en_{uid}").strip()
+                    price_update = st.number_input("Giá bán (VNĐ)", min_value=10000, max_value=2147483647,
+                                                   step=1000, value=item["price"], key=f"price_{uid}")
+                    avail = st.checkbox("Đang mở bán", value=item["available"], key=f"avail_{uid}")
+                    upload = st.file_uploader("Đổi ảnh món", type=["png", "jpg", "jpeg", "webp"],
+                                              key=f"img_{uid}")
+                with actions:
+                    save = st.form_submit_button("💾 Cập nhật", type="primary", use_container_width=True)
+                    remove = st.form_submit_button("🗑️ Xóa món", use_container_width=True)
+            if save:
+                if not name:
+                    st.error("Tên món không được để trống. Các thay đổi chưa được lưu.")
+                    continue
+                try:
+                    image = encode_upload(upload) if upload is not None else item["image"]
+                except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+                    st.error("Không đọc được ảnh. Hãy chọn ảnh khác hoặc bỏ ảnh tải lên rồi cập nhật lại.")
+                    continue
+                save_product("""UPDATE mint.products SET name=%s,desc_vi=%s,desc_en=%s,
+                                price=%s,available=%s,image=%s,revision=revision+1
+                                WHERE id=%s AND revision=%s AND NOT archived""",
+                             (name,vi,en,int(price_update),avail,image,item["id"],item["revision"]),
+                             item["id"],int(price_update),
+                             dict(name=name,desc_vi=vi,desc_en=en,available=avail))
+            elif remove:
+                save_product("""UPDATE mint.products SET archived=true,available=false,revision=revision+1
+                                WHERE id=%s AND revision=%s AND NOT archived""",
+                             (item["id"],item["revision"]),item["id"])
 
     # TAB 3: CẤU HÌNH BANNER KHUYẾN MÃI & TÀI KHOẢN VIETQR
     with tab_settings:
