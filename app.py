@@ -235,13 +235,101 @@ DEFAULT_MENU = [
 ]
 
 
+import sqlite3
+from pathlib import Path
+from contextlib import contextmanager
+import psycopg
+from psycopg.rows import dict_row
+
+
+@contextmanager
+def menu_db():
+    dsn = get_secret("SUPABASE_DB_URL")
+    try:
+        if dsn:
+            with psycopg.connect(dsn, sslmode="require", connect_timeout=8,
+                                 prepare_threshold=None, row_factory=dict_row) as db:
+                yield db.execute
+        else:
+            db = sqlite3.connect(Path(__file__).with_name("mint_menu.sqlite3"), timeout=8)
+            db.row_factory = sqlite3.Row
+            try:
+                with db:
+                    db.execute("""CREATE TABLE IF NOT EXISTS products (
+                        position INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL,
+                        name TEXT NOT NULL, price INTEGER NOT NULL CHECK(price >= 10000),
+                        category TEXT DEFAULT 'other', desc_vi TEXT, desc_en TEXT,
+                        image TEXT, tag TEXT, available INTEGER DEFAULT 1,
+                        archived INTEGER DEFAULT 0, revision INTEGER DEFAULT 1)""")
+                    if not db.execute("SELECT 1 FROM products LIMIT 1").fetchone():
+                        db.executemany("""INSERT INTO products
+                            (id,name,price,category,desc_vi,desc_en,image,tag,available)
+                            VALUES (:id,:name,:price,:category,:desc_vi,:desc_en,:image,:tag,:available)""",
+                            DEFAULT_MENU)
+                    def execute(sql, values=()):
+                        return db.execute(sql.replace("mint.products", "products").replace("%s", "?"), values)
+                    yield execute
+            finally:
+                db.close()
+    except (sqlite3.Error, psycopg.Error, ValueError) as exc:
+        logging.error("Menu storage error %s", type(exc).__name__)
+        if st.session_state.get("admin_authenticated"):
+            code = getattr(exc, "sqlstate", None) or getattr(exc, "sqlite_errorname", None) or type(exc).__name__
+            st.error(f"Không thể xác nhận lưu menu ({code}). Kiểm tra kết nối và quyền ghi. Hãy giữ trang này mở để thử lại.")
+            st.stop()
+        st.error("Không thể đọc hoặc lưu menu. Kiểm tra SUPABASE_DB_URL và bảng mint.products trong Mint_saigon.sql."
+                 if dsn else "Không thể đọc hoặc lưu menu. Kiểm tra quyền ghi file mint_menu.sqlite3.")
+        st.stop()
+
+
+def load_menu():
+    with menu_db() as execute:
+        rows = execute("SELECT * FROM mint.products WHERE NOT archived ORDER BY position").fetchall()
+    return [dict(row, available=bool(row["available"])) for row in rows]
+
+
+def save_product(sql, values, product_id, expected_price=None):
+    if not st.session_state.get("admin_authenticated", False):
+        st.stop()
+    with menu_db() as execute:
+        changed = execute(sql, values).rowcount
+    if changed != 1:
+        st.warning("Món đã thay đổi. Hãy tải lại trang trước khi sửa tiếp.")
+        st.stop()
+    st.session_state.mint_saved = (product_id, expected_price)
+    st.rerun()
+
+
+def show_saved_price():
+    saved = st.session_state.pop("mint_saved", None)
+    if not saved or not st.session_state.get("admin_authenticated"):
+        return
+    product_id, expected = saved
+    row = next((p for p in st.session_state.menu if p["id"] == product_id), None)
+    vi = st.session_state.lang == "vi"
+    if expected is None and row is None:
+        st.success("Đã ẩn món." if vi else "Product removed.")
+    elif row and row["price"] == expected:
+        st.success(("Đã lưu " if vi else "Saved ") + row["name"] + " · " + format_vnd(expected))
+    else:
+        st.warning("Giá đã thay đổi. Vui lòng kiểm tra lại." if vi else "Price changed. Please check again.")
+
+
 def init_state():
     if "lang" not in st.session_state:
         st.session_state.lang = "vi"
-    if "menu" not in st.session_state:
-        st.session_state.menu = [item.copy() for item in DEFAULT_MENU]
+    previous = {m["id"]: m["price"] for m in st.session_state.get("menu", [])}
+    st.session_state.menu = load_menu()
+    current = {m["id"]: m["price"] for m in st.session_state.menu if m["available"]}
+    if any(previous.get(k) != current.get(k) for k in st.session_state.get("cart", {})):
+        st.warning("Menu vừa thay đổi. Vui lòng kiểm tra lại giỏ hàng trước khi đặt."
+                   if st.session_state.lang == "vi" else "The menu changed. Please review your cart.")
     if "cart" not in st.session_state:
         st.session_state.cart = {}
+    available = {p["id"] for p in st.session_state.menu if p["available"]}
+    for key in list(st.session_state.cart):
+        if key not in available:
+            del st.session_state.cart[key]
     if "orders" not in st.session_state:
         st.session_state.orders = [
             {
@@ -813,19 +901,16 @@ def update_menu_price(item, price_update):
     if price_update == item["price"]:
         st.info("Giá chưa thay đổi." if st.session_state.lang == "vi" else "Price unchanged.")
         return
-    item["price"] = price_update
-    st.session_state.mint_price_saved = item["id"]
-    st.rerun()
+    save_product("""UPDATE mint.products SET price=%s, revision=revision+1
+                    WHERE id=%s AND revision=%s AND NOT archived""",
+                 (price_update, item["id"], item["revision"]), item["id"], price_update)
 
 
 def render_price_editor(item):
     if not st.session_state.get("admin_authenticated", False):
         return
     vi = st.session_state.lang == "vi"
-    if st.session_state.get("mint_price_saved") == item["id"]:
-        st.session_state.pop("mint_price_saved")
-        st.success(("Đã lưu giá " if vi else "Saved price ") + format_vnd(item["price"]))
-    version = item["price"]
+    version = item["revision"]
     key = f"menu_price_{item['id']}_{version}"
     with st.expander("Sửa giá" if vi else "Edit price"):
         with st.form(key=key):
@@ -882,6 +967,7 @@ def storefront_page():
         )
 
     st.subheader(t("menu_heading"))
+    show_saved_price()
     render_product_grid(st.session_state.menu)
     st.divider()
     with st.container(key="mint_checkout"):
@@ -949,7 +1035,8 @@ def storefront_page():
                 st.info(f"{t('qr_guide')} **{format_vnd(grand_total)}**")
                 st.image(qr_url, width=230)
 
-            if st.button(t("place_order"), use_container_width=True):
+            quote = [(line["id"], line["price"], line["qty"]) for line in totals["line_items"]]
+            if st.button(t("place_order"), key=f"place_{grand_total}_{quote}", use_container_width=True):
                 if not cust_name.strip() or not cust_phone.strip():
                     st.warning("Vui lòng nhập tên và số điện thoại trước khi đặt hàng!" if vi else "Please enter your name and phone number.")
                 else:
@@ -1005,6 +1092,75 @@ def encode_upload(upload):
     return "data:image/jpeg;base64," + b64encode(buffer.getvalue()).decode()
 
 
+def add_product_form():
+    state = st.session_state
+    if not state.get("admin_authenticated"):
+        return
+    slug = state.setdefault("mint_draft", uuid4().hex)
+    added = state.get("mint_added")
+    latest = next((x for x in state.menu if x["id"] == added), None)
+    if latest:
+        st.success(f"Đã lưu {latest['name']} · {format_vnd(latest['price'])}")
+        if st.button("＋ Thêm món tiếp theo", key="another_" + slug):
+            state.pop("mint_added", None)
+            state.mint_draft = uuid4().hex
+        else:
+            return added
+        slug = state.mint_draft
+    elif added:
+        state.pop("mint_added", None)
+        slug = state.mint_draft = uuid4().hex
+
+    draft_area = st.empty()
+    with draft_area.form("add_" + slug, clear_on_submit=False):
+        c1, c2, c3 = st.columns([2, 1, 1])
+        name = c1.text_input("Tên món (VD: Cacao Matcha)", key="name_" + slug).strip()
+        price = c2.number_input("Giá bán (VNĐ)", min_value=10000, max_value=2147483647,
+                                step=1000, value=50000, key="amount_" + slug)
+        tag = c3.text_input("Nhãn nổi bật", value="New", key="tag_" + slug).strip()
+        vi = st.text_input("Mô tả tiếng Việt", key="vi_" + slug).strip()
+        en = st.text_input("Mô tả tiếng Anh", key="en_" + slug).strip()
+        upload = st.file_uploader("Ảnh món (không bắt buộc)", type=["png", "jpg", "jpeg", "webp"],
+                                  key="photo_" + slug)
+        submit = st.form_submit_button("Lưu món mới", type="primary", use_container_width=True)
+    if not submit:
+        return
+    if not name:
+        st.error("Bạn cần nhập tên món trước khi lưu.")
+        return
+    try:
+        photo = encode_upload(upload) if upload is not None else ""
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        st.error("Không đọc được ảnh. Hãy chọn ảnh PNG, JPG, WebP khác hoặc bỏ ảnh rồi lưu lại.")
+        return
+    fields = dict(id=slug, name=name, price=int(price), category="other",
+                  desc_vi=vi or "Cacao thủ công đặc biệt tại Mint.saigon.",
+                  desc_en=en or "Special handcrafted cacao at Mint.saigon.",
+                  image=photo, tag=tag, available=True)
+    with menu_db() as execute:
+        execute("""INSERT INTO mint.products
+                   (id,name,price,category,desc_vi,desc_en,image,tag,available,archived,revision)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,false,1)
+                   ON CONFLICT (id) DO NOTHING""", tuple(fields.values()))
+    state.menu = load_menu()
+    saved = next((x for x in state.menu if x["id"] == slug), None)
+    if not saved:
+        st.error("Chưa đọc lại được món từ kho dữ liệu. Hãy thử lưu lại.")
+        return
+    if any(saved[k] != v for k, v in fields.items()):
+        st.warning("Dữ liệu đã lưu khác với biểu mẫu. Hãy kiểm tra món trong danh sách bên dưới.")
+        state.mint_draft = uuid4().hex
+        return slug
+    draft_area.empty()
+    state.mint_added = slug
+    st.success(f"Đã lưu {name} · {format_vnd(price)}. Món đã có trong cửa hàng.")
+    if st.button("＋ Thêm món tiếp theo", key="another_" + slug):
+        state.pop("mint_added", None)
+        state.mint_draft = uuid4().hex
+        st.rerun()
+    return slug
+
+
 def admin_page():
     st.title(f"🔐 {t('admin_title')}")
 
@@ -1025,8 +1181,15 @@ def admin_page():
 
     if st.sidebar.button("🚪 Đăng xuất Admin"):
         st.session_state.admin_authenticated = False
+        st.session_state.pop("mint_added", None)
+        st.session_state.pop("mint_draft", None)
         st.rerun()
 
+    show_saved_price()
+    if not get_secret("SUPABASE_DB_URL"):
+        st.warning("Menu đang lưu trên máy chạy ứng dụng (SQLite). Trên Streamlit Cloud, hãy đặt SUPABASE_DB_URL để giữ giá khi triển khai lại.")
+    else:
+        st.caption("Menu · Supabase")
     tab_orders, tab_menu, tab_settings = st.tabs(
         ["📦 Quản lý Đơn hàng", "🍫 Quản lý Menu & Hình ảnh", "⚙️ Khuyến mãi & Ngân hàng"]
     )
@@ -1069,35 +1232,10 @@ def admin_page():
     # TAB 2: QUẢN LÝ MENU & UPLOAD ẢNH
     with tab_menu:
         st.subheader("➕ Thêm món cacao mới vào Menu")
-        with st.form("add_drink_form", clear_on_submit=True):
-            c1, c2, c3 = st.columns([2, 1, 1])
-            new_name = c1.text_input("Tên món (VD: Cacao Matcha)")
-            new_price = c2.number_input("Giá bán (VNĐ)", min_value=10000, step=1000, value=50000)
-            new_tag = c3.text_input("Nhãn nổi bật", value="New")
-            new_desc_vi = st.text_input("Mô tả tiếng Việt")
-            new_desc_en = st.text_input("Mô tả tiếng Anh")
-            uploaded_img = st.file_uploader("Tải ảnh món lên (PNG/JPG)", type=["png", "jpg", "jpeg"])
-
-            if st.form_submit_button("Lưu món mới"):
-                if new_name.strip():
-                    slug = uuid4().hex
-                    img_path = encode_upload(uploaded_img) if uploaded_img else ""
-                    st.session_state.menu.append({
-                        "id": slug,
-                        "name": new_name.strip(),
-                        "price": int(new_price),
-                        "desc_vi": new_desc_vi or "Cacao thủ công đặc biệt tại Mint.saigon.",
-                        "desc_en": new_desc_en or "Special handcrafted cacao at Mint.saigon.",
-                        "image": img_path,
-                        "tag": new_tag,
-                        "available": True,
-                    })
-                    st.success(f"Đã thêm món **{new_name}** vào menu!")
-                    st.rerun()
-
+        focus_id = add_product_form()
         st.divider()
-        st.subheader("📋 Danh sách món hiện tại")
-        for idx, item in enumerate(st.session_state.menu):
+        st.subheader(f"📋 Danh sách món hiện tại ({len(st.session_state.menu)})")
+        for item in sorted(st.session_state.menu, key=lambda x: x["id"] != focus_id):
             col_img, col_info, col_act = st.columns([1, 2.5, 1.5])
             with col_img:
                 st.image(get_drink_image_uri(item["image"], item["name"]), width=110)
@@ -1107,24 +1245,23 @@ def admin_page():
                     min_value=10000,
                     step=1000,
                     value=item["price"],
-                    key=f"price_{item['id']}_{item['price']}",
+                    key=f"price_{item['id']}_{item['revision']}",
                 )
-                avail = st.checkbox("Đang mở bán", value=item["available"], key=f"avail_{item['id']}")
+                avail = st.checkbox("Đang mở bán", value=item["available"], key=f"avail_{item['id']}_{item['revision']}")
                 replace_img = st.file_uploader(
-                    f"Đổi ảnh {item['name']}", type=["png", "jpg", "jpeg"], key=f"img_{item['id']}"
+                    f"Đổi ảnh {item['name']}", type=["png", "jpg", "jpeg"], key=f"img_{item['id']}_{item['revision']}"
                 )
             with col_act:
-                if st.button("💾 Cập nhật", key=f"save_{item['id']}", use_container_width=True):
-                    st.session_state.menu[idx]["price"] = int(price_update)
-                    st.session_state.menu[idx]["available"] = avail
-                    if replace_img:
-                        item["image"] = encode_upload(replace_img)
-                    st.success("Đã lưu!")
-                    st.rerun()
+                if st.button("💾 Cập nhật", key=f"save_{item['id']}_{item['revision']}", use_container_width=True):
+                    image = encode_upload(replace_img) if replace_img else item["image"]
+                    save_product("""UPDATE mint.products SET price=%s,available=%s,image=%s,revision=revision+1
+                                    WHERE id=%s AND revision=%s AND NOT archived""",
+                                 (int(price_update),avail,image,item["id"],item["revision"]),
+                                 item["id"],int(price_update))
                 if st.button("🗑️ Xóa món", key=f"del_{item['id']}", use_container_width=True):
-                    st.session_state.cart.pop(item["id"], None)
-                    st.session_state.menu.pop(idx)
-                    st.rerun()
+                    save_product("""UPDATE mint.products SET archived=true,available=false,revision=revision+1
+                                    WHERE id=%s AND revision=%s AND NOT archived""",
+                                 (item["id"],item["revision"]),item["id"])
 
     # TAB 3: CẤU HÌNH BANNER KHUYẾN MÃI & TÀI KHOẢN VIETQR
     with tab_settings:
