@@ -121,6 +121,7 @@ TRANSLATIONS = {
 }
 
 DEFAULT_MENU = [
+    
     {
         "id": "cacao_mint",
         "name": "Cacao Mint",
@@ -803,6 +804,41 @@ def _add_drink(item_id):
         cart[item_id] = cart.get(item_id, 0) + 1
 
 
+def update_menu_price(item, price_update):
+    if not st.session_state.get("admin_authenticated", False):
+        return
+    if not isinstance(price_update, int) or not 10000 <= price_update <= 2147483647:
+        st.warning("Giá không hợp lệ." if st.session_state.lang == "vi" else "Invalid price.")
+        return
+    if price_update == item["price"]:
+        st.info("Giá chưa thay đổi." if st.session_state.lang == "vi" else "Price unchanged.")
+        return
+    item["price"] = price_update
+    st.session_state.mint_price_saved = item["id"]
+    st.rerun()
+
+
+def render_price_editor(item):
+    if not st.session_state.get("admin_authenticated", False):
+        return
+    vi = st.session_state.lang == "vi"
+    if st.session_state.get("mint_price_saved") == item["id"]:
+        st.session_state.pop("mint_price_saved")
+        st.success(("Đã lưu giá " if vi else "Saved price ") + format_vnd(item["price"]))
+    version = item["price"]
+    key = f"menu_price_{item['id']}_{version}"
+    with st.expander("Sửa giá" if vi else "Edit price"):
+        with st.form(key=key):
+            price_update = st.number_input(
+                ("Giá mới (₫) · " if vi else "New price (₫) · ") + item["name"],
+                min_value=10000, max_value=2147483647,
+                value=int(item["price"]), step=1000, key=key + "_input",
+            )
+            save = st.form_submit_button("Lưu giá" if vi else "Save price")
+        if save:
+            update_menu_price(item, price_update)
+
+
 def render_product_grid(items):
     """Render the supplied menu items in their existing filtered order."""
     items = list(items)
@@ -831,6 +867,7 @@ def render_product_grid(items):
                     on_click=_add_drink,
                     args=(item["id"],),
                 )
+                render_price_editor(item)
 
 
 def storefront_page():
@@ -1065,12 +1102,12 @@ def admin_page():
             with col_img:
                 st.image(get_drink_image_uri(item["image"], item["name"]), width=110)
             with col_info:
-                updated_price = st.number_input(
+                price_update = st.number_input(
                     f"Giá {item['name']}",
                     min_value=10000,
                     step=1000,
                     value=item["price"],
-                    key=f"price_{item['id']}",
+                    key=f"price_{item['id']}_{item['price']}",
                 )
                 avail = st.checkbox("Đang mở bán", value=item["available"], key=f"avail_{item['id']}")
                 replace_img = st.file_uploader(
@@ -1078,7 +1115,7 @@ def admin_page():
                 )
             with col_act:
                 if st.button("💾 Cập nhật", key=f"save_{item['id']}", use_container_width=True):
-                    st.session_state.menu[idx]["price"] = int(updated_price)
+                    st.session_state.menu[idx]["price"] = int(price_update)
                     st.session_state.menu[idx]["available"] = avail
                     if replace_img:
                         item["image"] = encode_upload(replace_img)
