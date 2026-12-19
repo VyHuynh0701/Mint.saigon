@@ -296,6 +296,7 @@ def save_product(sql, values, product_id, expected_price=None, expected_fields=N
     if changed != 1:
         st.warning("Món đã thay đổi. Hãy tải lại trang trước khi sửa tiếp.")
         st.stop()
+    select_editor()
     st.session_state.mint_saved = (product_id, expected_price, expected_fields or {})
     st.rerun()
 
@@ -1162,6 +1163,10 @@ def add_product_form():
     return slug
 
 
+def select_editor(uid=None):
+    st.session_state.mint_editor = uid
+
+
 def admin_page():
     st.title(f"🔐 {t('admin_title')}")
 
@@ -1182,6 +1187,7 @@ def admin_page():
 
     if st.sidebar.button("🚪 Đăng xuất Admin"):
         st.session_state.admin_authenticated = False
+        select_editor()
         st.session_state.pop("mint_added", None)
         st.session_state.pop("mint_draft", None)
         st.rerun()
@@ -1238,6 +1244,21 @@ def admin_page():
         st.subheader(f"📋 Danh sách món hiện tại ({len(st.session_state.menu)})")
         for item in sorted(st.session_state.menu, key=lambda x: x["id"] != focus_id):
             uid = f"{item['id']}_{item['revision']}"
+            if st.session_state.get("mint_editor") != uid:
+                with st.container(border=True):
+                    summary, action = st.columns([3, 1.4], vertical_alignment="center")
+                    image_uri = get_drink_image_uri(item["image"], item["name"], item["id"])
+                    status = "Đang mở bán" if item["available"] else "Tạm hết món"
+                    summary.markdown(
+                        '<div style="display:flex;align-items:center;gap:14px">'
+                        f'<img src="{escape(image_uri, quote=True)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px">'
+                        f'<div style="overflow-wrap:anywhere"><strong>{escape(item["name"])}</strong><br>'
+                        f'<small>{format_vnd(item["price"])} · {status}</small></div></div>',
+                        unsafe_allow_html=True,
+                    )
+                    action.button("✏️ Chỉnh sửa món", key=f"open_{uid}", use_container_width=True,
+                                  on_click=select_editor, args=(uid,))
+                continue
             with st.form(f"edit_{uid}", clear_on_submit=False):
                 photo, details, actions = st.columns([1, 2.5, 1.5])
                 with photo:
@@ -1255,6 +1276,7 @@ def admin_page():
                                               key=f"img_{uid}")
                 with actions:
                     save = st.form_submit_button("💾 Cập nhật", type="primary", use_container_width=True)
+                    st.form_submit_button("Hủy chỉnh sửa", on_click=select_editor, use_container_width=True)
                     remove = st.form_submit_button("🗑️ Xóa món", use_container_width=True)
             if save:
                 if not name:
