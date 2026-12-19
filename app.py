@@ -1,4 +1,4 @@
-"""Mint.saigon | Artisan Cacao. Start with streamlit run app.py."""
+"""MINT-V2.1 | Mint.saigon | Artisan Cacao. Start with streamlit run app.py."""
 import base64
 import json
 import logging
@@ -1102,7 +1102,7 @@ def menu_section(vi):
         title = "Mua 2 tặng 1" if vi else "Buy 2, get 1 free"
         promo = (f'<div class="offer"><div><small>Mint.saigon · {"Ưu đãi" if vi else "Special offer"}</small>'
                  f'<b>{title}</b></div><div>{escape(t("banner_sub"))}</div></div>')
-    st.markdown(f'<div id="mint-menu">{promo}</div><div class="mk"><small>03 / 04 &nbsp; · &nbsp; Menu</small>'
+    st.markdown(f'<div id="mint-menu">{promo}</div><div class="mk"><small>03 / 04 &nbsp; · &nbsp; Menu &nbsp; · &nbsp; MINT-V2.1</small>'
                 f'<strong>{t("menu_heading")}</strong></div>', unsafe_allow_html=True)
     show_saved_price()
     items = st.session_state.menu
@@ -1511,7 +1511,7 @@ def render_store():
     small = logo.copy()
     small.thumbnail(icon.size, Image.Resampling.LANCZOS)
     icon.paste(small, ((128-small.width)//2, (128-small.height)//2))
-    st.set_page_config(page_title="Mint.saigon | Artisan Cacao", page_icon=icon,
+    st.set_page_config(page_title="Mint.saigon | MINT-V2.1", page_icon=icon,
                        layout="wide", initial_sidebar_state="collapsed")
 
     init_state()
