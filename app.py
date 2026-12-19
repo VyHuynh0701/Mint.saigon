@@ -799,30 +799,71 @@ div[data-testid="stButton"] > button:disabled p {
 
 STYLE = """
 <style>
-.mint-shell,.mint-shell *{box-sizing:border-box}
-.mint-shell{--ink:#39251f;--sea:#81d8d0;color:var(--ink);font-family:Arial,sans-serif}
-.mint-top{display:flex;align-items:center;justify-content:space-between;padding:18px 4%;gap:12px;border-bottom:1px solid #39251f38;background:#fbf6ed}
-.mint-brand{display:flex;align-items:center;gap:10px;font:bold 26px Georgia,serif;letter-spacing:-1.5px}
-.mint-brand img{width:76px;height:auto}
-.mint-top nav{display:flex;gap:22px;align-items:center}
-.mint-shell a{color:var(--ink)!important;text-decoration:none!important}
-.mint-top nav a{font-size:14px;font-weight:600}
-.mint-top nav a:hover,.mint-top nav a:focus-visible{text-decoration:underline!important}
-.mint-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:460px;gap:2%;background:#a9e6de;padding:5%}
-.mint-hero:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 85% 25%,#d8f4e9,transparent 58%)}
-.mint-kicker{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
-.mint-shell .mint-title{color:var(--ink);font:normal clamp(54px,7vw,112px)/.98 Georgia,serif;letter-spacing:-.065em;margin:26px 0;padding:0}
-.mint-title em{font-weight:normal}
-.mint-shell .mint-button{display:inline-block;margin-top:4px;background:var(--ink);padding:13px 22px;border-radius:26px;color:#fff8e9!important;font-size:15px}
-.mint-button:hover{background:#584034}
-.mint-art{position:relative;padding:20% 0 10%}
-.mint-art:before{content:"";position:absolute;inset:0 4%;z-index:-1;border-radius:50%;transform:rotate(-10deg);background:#fff1d8;border:1px solid #39251f33;box-shadow:7px 9px 0 #79bfb5}
-.mint-art img{width:100%;display:block;transform:rotate(-4deg)}
-.mint-rule{height:10px;background:repeating-linear-gradient(120deg,#432a23 0 9px,#a9e6de 9px 18px)}
-@media(max-width:690px){.mint-top{flex-wrap:wrap}.mint-brand{font-size:23px}.mint-brand img{width:55px}.mint-top nav{gap:12px}.mint-hero{grid-template-columns:1fr;padding:32px 6%;gap:24px}.mint-art{width:88%;margin:auto;padding:12% 0 7%}.mint-shell .mint-title{font-size:clamp(50px,12vw,76px);margin:17px 0}}
-@media(prefers-reduced-motion:no-preference){.mint-button{transition:background .18s}}
-
-@media(min-width:900px){.mint-top{display:grid;grid-template-columns:1fr auto 1fr;padding-block:20px}.mint-top nav{grid-column:2}.mint-hero{min-height:clamp(480px,39vw,650px);grid-template-columns:46% 54%;align-items:end}.mint-art{align-self:center}.mint-kicker{position:absolute;top:28px;left:5%}}
+.stMain:has(.mh) .block-container{max-width:1600px!important;padding:0 5% 6rem!important}
+.stMain:has(.mh){overflow-x:hidden;scroll-behavior:smooth}
+.stApp:has(.mh) [data-testid=stHeader]{background:transparent;height:0}
+.stApp:has(.mh) [data-testid=stToolbar]{background:transparent}
+.stApp:has(.mh) :is([data-testid=stToolbarActions],[data-testid=stAppDeployButton],[data-testid=stMainMenu],.stAppDeployButton,#MainMenu){display:none!important}
+.stApp:has(.mh) [data-testid=stSidebarCollapsedControl]{top:20px;left:12px;background:#83ded6;border-radius:50%}
+.mh{margin:-1rem -5.556% 0;height:100svh;min-height:580px;position:relative;isolation:isolate;overflow:hidden;background:#e9e5d9;color:#321f19;font:500 14px Arial,sans-serif}
+.mh *{box-sizing:border-box}
+.mh a,.mh a:visited,.ms a,.ms a:visited{color:inherit;text-decoration:none!important}
+.mh a:hover,.ms a:hover{color:#00635e}
+.mh .bg{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 46%}
+.mh:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#fffcf0ed,#fffcf025 36%,#fffcf025 66%,#fff9eaf0)}
+.mh .word{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);width:min(96%,166vh);display:flex;align-items:center;justify-content:space-between}
+.mh .side{width:32%;display:block;fill:#311e18}
+.mh .disc{position:relative;width:32.5%;aspect-ratio:1;border-radius:50%;background:#94e5db;display:grid;place-items:center;box-shadow:0 6px 26px #36160017}
+.mh .disc img:first-child{width:81%;height:81%;object-fit:cover;border-radius:50%}
+.mh .seal{position:absolute;width:100%;height:100%;animation:turnmint 44s linear infinite}
+.mh .disc:hover .seal{animation-play-state:paused}
+@keyframes turnmint{to{transform:rotate(360deg)}}
+.mh .brand{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;font:bold clamp(25px,2.55vw,44px) Georgia,serif;letter-spacing:-1.6px;white-space:nowrap}
+.mh .brand img{width:clamp(75px,8vw,130px);height:auto}
+.mh .index{position:absolute;left:64px;top:30px;font-size:12px;letter-spacing:1px;font-weight:bold}
+.mh .index i{font-weight:400;margin-left:8px}
+.mh .fan{position:absolute;top:0;right:0;width:170px;height:175px}
+.mh .fan:before{content:"";position:absolute;right:-46px;top:-46px;width:92px;height:92px;border-radius:50%;border:15px solid #079d95;box-sizing:border-box}
+.mh .fan a{position:absolute;right:0;top:-14px;transform-origin:100% 50%;transform:rotate(var(--r));padding:6px 57px 6px 0;font:bold 13px/16px Arial;letter-spacing:.5px;white-space:nowrap}
+.mh .base{position:absolute;bottom:6%;left:4%;right:4%;display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:end}
+.mh .base .go,.ms .go,.ms .go:visited,.mh .base .go:visited{background:#321f19;color:#fffaf0!important;padding:15px 24px;display:inline-flex;align-items:center;gap:25px;border-radius:40px;width:fit-content;font:bold 15px Arial;transition:background .2s}
+.mh .base .go:hover,.ms .go:hover{background:#00645e}
+.mh .go span,.ms .go span{color:#8be5d8;font-size:20px}
+.mh .copy{text-align:center;line-height:1.5;font-size:15px;text-wrap:balance}
+.mh .copy b,.ms small,.mk small{display:block;letter-spacing:2.6px;font:700 11px/1.7 Arial;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:8px}
+.ms{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7%;margin:6% auto;color:#321f19;max-width:1230px}
+.ms img{width:100%;aspect-ratio:1.24;object-fit:cover;border-radius:48% 48% 6px 6px}
+.ms small,.mk small{color:#00756e}
+.ms strong,.mk strong{display:block;font:normal clamp(38px,4.8vw,80px)/1.09 Georgia,serif;letter-spacing:-.035em;color:#321f19}
+.ms p{font-size:17px;line-height:1.7;margin:22px 0;max-width:510px}
+.mk{text-align:center;padding:4rem 0 2rem}
+#mint-menu,#mint-story,#mint-guide,#mint-cart{scroll-margin-top:24px}
+.st-key-mint_shop [data-testid=stButton] button{background:#33221b!important;border-radius:30px!important;border:0!important;min-height:44px}
+.st-key-mint_shop [data-testid=stButton] button p{color:white!important}
+.st-key-mint_shop [data-testid=stButton] button:hover{background:#006760!important}
+.st-key-mint_shop .mint-product{border:0;border-radius:0;background:transparent}
+.st-key-mint_shop .mint-product img{aspect-ratio:1;border-radius:4px}
+.st-key-mint_shop .mint-details{padding:16px 1px 4px}
+.st-key-mint_shop .mint-details h3{font:normal 26px/1.2 Georgia,serif;min-height:2.4em}
+.st-key-mint_shop .mint-details p{text-transform:none;font-size:14px;margin-top:0}
+.st-key-mint_shop .mint-price{padding-top:8px}
+@media(max-width:760px){
+.mh{min-height:610px}
+.mh .brand{top:20px;font-size:25px;gap:6px}
+.mh .brand img{width:66px}
+.mh .index{display:none}
+.mh .fan{inset:74px 0 auto;width:100%;height:auto;display:flex;justify-content:center;gap:4vw}
+.mh .fan:before{display:none}
+.mh .fan a{position:static;transform:none;font-size:11px;padding:8px 0}
+.mh .base{display:flex;flex-direction:column-reverse;align-items:center;gap:20px;bottom:10%;left:6%;right:6%}
+.mh .copy{max-width:340px;font-size:14px}
+.mh .word{top:44%;width:98%}
+.mh .bg{object-position:center}.mh:before{background:linear-gradient(#fffcf0ed,#fff9e854 46%,#fff9e845 69%,#fff9eafa 96%)}
+.ms{grid-template-columns:1fr;gap:28px;margin:40px auto}
+.ms p{font-size:15px}
+.mk{padding:2rem 0 1rem}
+}
+@media(prefers-reduced-motion:reduce){.mh .seal{animation:none}.stMain:has(.mh){scroll-behavior:auto}}
 </style>
 """
 
@@ -838,17 +879,38 @@ def hero(logo, vi):
     buffer = BytesIO()
     logo.save(buffer, format="PNG")
     src = "data:image/png;base64," + b64encode(buffer.getvalue()).decode()
-    guide = "Cách đặt món" if vi else "How to order"
-    headline = "Một chút mint.<br><em>Một ngụm cacao.</em>" if vi else "A little mint.<br><em>A sip of cacao.</em>"
-    menu = "Xem menu" if vi else "View menu"
-    return STYLE + f"""
-<div class="mint-shell">
-<header class="mint-top"><div class="mint-brand"><img src="{src}" alt="">Mint.saigon</div><nav aria-label="Menu"><a href="#mint-menu">Menu</a><a href="#mint-guide">{guide}</a></nav></header>
-<section class="mint-hero"><div><div class="mint-kicker">Artisan cacao bar · Sài Gòn</div><h1 class="mint-title">{headline}</h1><a class="mint-button" href="#mint-menu">{menu} &nbsp;↓</a></div><div class="mint-art"><img src="{src}" alt="Mint.saigon · Sloth"></div></section>
-<div class="mint-rule"></div></div>
+    def photo(key):
+        item = next((m for m in st.session_state.menu if m["id"] == key and m["available"]), None)
+        return get_drink_image_uri(item["image"] if item else f"images/{key}.png", "", key)
+    drink = photo("cacao_mint")
+    story_photo = photo("tiramisu_cacao")
+    ring = """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 400">
+    <defs><path id="circle" d="M200 20a180 180 0 1 1 0 360a180 180 0 1 1 0-360"/></defs>
+    <text font-family="Arial,sans-serif" font-size="14" fill="#321f19" font-weight="bold" letter-spacing="3" dy="5"><textPath xlink:href="#circle" textLength="1128"> MINT.SAIGON ✦ ARTISAN CACAO BAR ✦ MINT.SAIGON ✦ ARTISAN CACAO BAR ✦ MINT.SAIGON ✦ ARTISAN CACAO BAR ✦ </textPath></text></svg>"""
+    seal = "data:image/svg+xml;base64," + b64encode(ring.encode()).decode()
+    count = sum(st.session_state.cart.values())
+    links = [("mint-story","VỀ MINT" if vi else "ABOUT"),("mint-menu","MENU"),
+             ("mint-guide","ĐẶT MÓN" if vi else "ORDER"),("mint-cart",("GIỎ" if vi else "BAG")+f" ({count})")]
+    nav = "".join(f'<a href="#{target}" style="--r:{-10-i*22}deg">{label}</a>' for i,(target,label) in enumerate(links))
+    return STYLE + SECTIONS + f"""
+<div class="mh" id="mint-home">
+<img class="bg" src="{drink}" alt="">
+<a class="brand" href="#mint-home"><img src="{src}" alt="">Mint.saigon</a>
+<a class="index" href="#mint-story">{"TRANG CHỦ" if vi else "HOME"} <i>(01 / 04)</i></a>
+<nav class="fan" aria-label="Menu">{nav}</nav>
+<div class="word" aria-label="MINT">
+<svg class="side" viewBox="0 0 400 284" aria-hidden="true"><path d="M0 284V0H84L150 133 216 0H300V284H224V125L173 228H127L76 125V284ZM326 94H400V284H326Z"/><circle cx="363" cy="37" r="37"/></svg>
+<a class="disc" href="#mint-menu" aria-label="Menu"><img src="{drink}" alt="Cacao Mint"><img class="seal" src="{seal}" alt=""></a>
+<svg class="side" viewBox="0 0 400 284" aria-hidden="true"><path d="M0 284V0H65L155 146V0H224V284H160L69 140V284ZM240 0H400V67H356V284H284V67H240Z"/></svg>
+</div>
+<div class="base"><a class="go" href="#mint-menu">{"Xem thực đơn" if vi else "View menu"} <span>↓</span></a>
+<div class="copy"><b>Artisan cacao bar · Sài Gòn</b>{"Một chút bạc hà mát lạnh, một ngụm cacao đậm đà." if vi else "A little fresh mint, a rich sip of cacao."}</div></div></div>
+<section class="ms" id="mint-story"><img src="{story_photo}" alt="Tiramisu Cacao">
+<div><small>02 / 04 &nbsp; · &nbsp; {"Về Mint" if vi else "About Mint"}</small>
+<strong>{"Chậm một chút<br>cùng Mint." if vi else "Slow down<br>with Mint."}</strong>
+<p>{"Giữa một ngày Sài Gòn bận rộn, Mint dành cho bạn một khoảng nghỉ bên ly cacao pha tay. Thử vị bạc hà mát dịu, dừa nướng giòn thơm hoặc một lớp kem mascarpone phủ bột cacao." if vi else "Take a break from the bustle of Saigon with a hand-mixed cacao. Try fresh mint, toasted coconut, or mascarpone cream dusted with cocoa."}</p>
+<a class="go" href="#mint-menu">{"Chọn món" if vi else "Choose a drink"} <span>↓</span></a></div></section>
 """
-
-
 
 
 CARD_STYLE = """
@@ -863,13 +925,13 @@ CARD_STYLE = """
 .st-key-mint_checkout input::placeholder {-webkit-text-fill-color:#765f56}
 .st-key-mint_checkout [data-testid="stButton"] button {background:#e8f6f5;color:#2c1a15}
 @media(max-width:680px){
-    .st-key-mint_checkout [data-testid="stHorizontalBlock"] {
+    .st-key-mint_lines [data-testid="stHorizontalBlock"] {
         flex-wrap:nowrap!important;gap:5px!important;align-items:center;
     }
-    .st-key-mint_checkout [data-testid="stColumn"] {min-width:0!important;width:auto!important}
-    .st-key-mint_checkout [data-testid="stColumn"]:has(button) {flex:0 0 44px!important}
-    .st-key-mint_checkout [data-testid="stColumn"] button {padding:0!important;min-height:44px}
-    .st-key-mint_checkout [data-testid="stColumn"]:last-child {flex:0 0 85px!important;text-align:right}
+    .st-key-mint_lines [data-testid="stColumn"] {min-width:0!important;width:auto!important}
+    .st-key-mint_lines [data-testid="stColumn"]:has(button) {flex:0 0 44px!important}
+    .st-key-mint_lines [data-testid="stColumn"] button {padding:0!important;min-height:44px;min-width:44px!important}
+    .st-key-mint_lines [data-testid="stColumn"]:last-child {flex:0 0 85px!important;text-align:right}
 }
 
 .mint-product {background:#fff;color:#2c1a15;border:1px solid #dccfc8;
@@ -947,7 +1009,7 @@ def render_product_grid(items):
                 )
                 available = item["available"]
                 st.button(
-                    t("add_to_cart" if available else "out_of_stock"),
+                    (t("add_to_cart") + (f" · {st.session_state.cart[item['id']]}" if st.session_state.cart.get(item["id"]) else "")) if available else t("out_of_stock"),
                     key=f"mint_add_{item['id']}",
                     disabled=not available,
                     use_container_width=True,
@@ -957,110 +1019,221 @@ def render_product_grid(items):
                 render_price_editor(item)
 
 
+SECTIONS = """
+<style>
+.msteps,.offer,.mfoot,.madmin,.mbill,.mzero{color:#321f19;font:15px/1.6 Arial,sans-serif}
+.msteps{display:grid;grid-template-columns:repeat(3,1fr);gap:3vw;padding:36px 0;border-top:1px solid #dacdc0}
+.msteps b,.offer b,.madmin b,.mzero b{font:normal 30px/1.2 Georgia,serif;display:block;margin-bottom:10px}
+.msteps i{font:italic 18px Georgia,serif;color:#00766f;display:block;margin-bottom:18px}
+.offer,.mfoot,.madmin{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:44px 5%;background:#352019;color:#fff9ee}
+.offer,.mfoot{margin:0 -5.556%}
+.offer b{font-size:clamp(36px,4.6vw,78px);letter-spacing:-.04em;margin:0;color:#91e5dc}
+.offer div:last-child{max-width:435px}
+.offer small,.madmin small,.mfoot small,.mtiny{font:bold 11px Arial;letter-spacing:2px;text-transform:uppercase}
+.mfoot{margin-top:68px;background:#9ce3db;color:#321f19;padding-bottom:88px}
+.mfoot b{display:block;font:bold 38px Georgia;letter-spacing:-2px}
+.mfoot a,.mzero a,.mjump a{color:#321f19!important;text-decoration:none!important;font-weight:600;padding:12px 0;border-bottom:1px solid}
+.mfoot nav{display:flex;gap:24px}
+.madmin{background:#b0e8df;color:#36201b;border-radius:14px;margin:36px 0 12px}
+.madmin b{font-size:clamp(31px,4.7vw,66px);margin:10px 0 0}
+.madmin img{width:23%}
+.stApp:has(.madmin) [data-testid=stMetric]{background:#fff;border:1px solid #e5dbce;border-radius:14px;padding:18px}
+.stApp:has(.madmin) [data-testid=stMetricValue]{color:#00746e}
+.stApp:has(.madmin) [role=tab][aria-selected=true]{color:#00726a}
+.stApp:has(.madmin) [data-baseweb=tab-highlight]{background:#00726a}
+.stApp:has(.madmin) [data-testid=stForm]{background:#fffdf9;border-radius:16px}
+.stApp:has(.madmin) [data-testid=stFormSubmitButton] button[kind*=primary]{background:#00736f;border-color:#00736f;color:white}
+.st-key-mint_checkout{background:#fff!important;border:1px solid #e3dacf;padding:clamp(14px,3vw,44px)!important}
+.st-key-mint_checkout [data-testid=stButton] button p{color:#321f19!important}
+.st-key-mint_checkout [data-testid=stButton] button[kind=primary]{background:#352019!important;border-color:#352019!important;padding:14px;border-radius:40px}
+.st-key-mint_checkout [data-testid=stButton] button[kind=primary] p{color:white!important}
+.mbill{background:#e3f6f2;padding:20px;border-radius:16px}
+.mbill div{display:flex;justify-content:space-between;gap:14px;padding:7px 0}
+.mbill div:last-child{padding-top:16px;border-top:1px solid #98cfc7;margin-top:8px;font-size:19px}
+.mbill b{white-space:nowrap}
+.mzero{text-align:center;padding:25px 0}
+.mzero b{margin-bottom:22px}
+.mjump{display:flex;align-items:center;justify-content:space-between;color:#006f69;margin:0 0 10px}
+.mjump a{font-size:14px}
+.mtiny{display:block}
+.stMain .st-key-mint_shop .mint-product img{transition:transform .45s;border-radius:50% 50% 4px 4px}
+.st-key-mint_shop .mint-product:hover img{transform:scale(1.02)}
+.stMain .st-key-mint_shop .mint-product{border-radius:0}
+.st-key-mint_shop .mint-price small{background:#d9f1eb;padding:4px 10px;border-radius:18px;overflow-wrap:anywhere}
+.st-key-mint_shop .mint-price small:empty{display:none}
+.st-key-mint_shop [data-testid=stButton]{margin-bottom:24px}
+.st-key-mint_shop [data-testid=stButton] button:disabled{opacity:.54}
+.st-key-mint_shop .mint-details h3{font-weight:normal!important;letter-spacing:-.02em}
+.st-key-mint_shop .mint-details p{min-height:5.2em}
+@media(max-width:760px){
+.msteps{grid-template-columns:1fr;gap:20px;padding:26px 0}
+.msteps div{padding-left:40px;position:relative}
+.msteps i{position:absolute;left:0;top:5px}
+.msteps b{font-size:24px;margin-bottom:4px}
+.offer,.mfoot{flex-direction:column;align-items:start;gap:12px}
+.madmin img{display:none}
+.st-key-mint_shop .mint-details h3,.st-key-mint_shop .mint-details p{min-height:auto}
+.st-key-mint_shop .mint-details h3{margin-bottom:10px}
+.st-key-mint_shop .mint-product img{aspect-ratio:1.18}
+.mbill{padding:12px;font-size:14px}
+.mbill div:last-child{font-size:16px}
+}
+</style>
+"""
+
+
+def guide(vi):
+    steps = [
+        ("Chọn vị", "Tìm món theo tên hoặc nguyên liệu, rồi thêm vào giỏ."),
+        ("Chọn cách nhận", "Nhận tại quán hoặc giao tận nơi trong TP.HCM."),
+        ("Xác nhận đơn", "Chọn VietQR hoặc tiền mặt. Nhớ kiểm tra tổng tiền trước khi đặt."),
+    ] if vi else [
+        ("Find your drink", "Search by name or ingredient and add a drink to your bag."),
+        ("Pickup or delivery", "Pick up at Mint or have your drinks delivered within HCMC."),
+        ("Confirm your order", "Select VietQR or cash and check the total before ordering."),
+    ]
+    cards = "".join(f"<div><i>0{i}</i><b>{title}</b>{desc}</div>" for i,(title,desc) in enumerate(steps,1))
+    st.markdown(f'<section id="mint-guide" class="msteps">{cards}</section>',unsafe_allow_html=True)
+
+
+def menu_section(vi):
+    promo = ""
+    if st.session_state.promo_active:
+        title = "Mua 2 tặng 1" if vi else "Buy 2, get 1 free"
+        promo = (f'<div class="offer"><div><small>Mint.saigon · {"Ưu đãi" if vi else "Special offer"}</small>'
+                 f'<b>{title}</b></div><div>{escape(t("banner_sub"))}</div></div>')
+    st.markdown(f'<div id="mint-menu">{promo}</div><div class="mk"><small>03 / 04 &nbsp; · &nbsp; Menu</small>'
+                f'<strong>{t("menu_heading")}</strong></div>', unsafe_allow_html=True)
+    show_saved_price()
+    items = st.session_state.menu
+    cats = {"all":"Tất cả" if vi else "All drinks","sig":"Đặc trưng" if vi else "Signature",
+            "rich":"Đậm vị cacao" if vi else "Rich cacao","cream":"Kem & bánh" if vi else "Cream & biscuits",
+            "other":"Món khác" if vi else "Other"}
+    left,right = st.columns([2,1])
+    search = "Tìm theo tên món hoặc nguyên liệu" if vi else "Search drinks or ingredients"
+    query = left.text_input(search, placeholder=search, label_visibility="collapsed",key="find_drink")
+    options = [c for c in cats if c=="all" or any(p.get("category")==c for p in items)]
+    category = right.selectbox("Nhóm món" if vi else "Category",options,format_func=cats.get,
+                               label_visibility="collapsed",key="category_filter")
+    def normalize(text):
+        import unicodedata
+        return "".join(c for c in unicodedata.normalize("NFD", text.casefold().replace("đ","d"))
+                       if not unicodedata.combining(c))
+    words = normalize(query).split()
+    result = []
+    for p in items:
+        if category!="all" and p.get("category")!=category:
+            continue
+        values = normalize(" ".join(p.get(k,"") for k in ("name","desc_vi","desc_en","tag")))
+        if all(word in values for word in words):
+            result.append(p)
+    cups = sum(st.session_state.cart.values())
+    bag = "Giỏ hàng" if vi else "Bag"
+    st.markdown(f'<div class="mjump"><span class="mtiny">{len(result)} {"món" if vi else "drinks"}</span>'
+                f'<a href="#mint-cart">{bag} ({cups}) ↓</a></div>',unsafe_allow_html=True)
+    if not result:
+        st.info("Thử từ khóa khác hoặc chọn Tất cả." if vi else "Try a different search or select All drinks.")
+    with st.container(key="mint_shop"):
+        render_product_grid(result)
+
+
 def storefront_page():
     st.markdown(CARD_STYLE, unsafe_allow_html=True)
-
-    if st.session_state.promo_active:
-        st.markdown(
-            f'<div class="mint-banner"><span class="mint-badge">{t("banner_badge")}</span>'
-            f'<h1 style="margin:0;font-size:28px;color:white">{t("banner_title")}</h1>'
-            f'<p style="color:#e6f8f7">{t("banner_sub")}</p></div>',
-            unsafe_allow_html=True,
-        )
-
-    st.subheader(t("menu_heading"))
-    show_saved_price()
-    render_product_grid(st.session_state.menu)
-    st.divider()
+    vi = st.session_state.lang == "vi"
+    menu_section(vi)
+    st.markdown(f'<div id="mint-cart" class="mk"><small>04 / 04 &nbsp; · &nbsp; Checkout</small>'
+                f'<strong>{t("cart_heading")}</strong></div>', unsafe_allow_html=True)
     with st.container(key="mint_checkout"):
-        st.subheader(t("cart_heading"))
         totals = calculate_cart_totals()
-        vi = st.session_state.lang == "vi"
-
         if not totals["total_cups"]:
-            st.info(t("cart_empty_title"))
+            st.markdown(f'<div class="mzero"><b>{t("cart_empty_title")}</b>'
+                        f'<a href="#mint-menu">↑ {"Chọn món" if vi else "Browse drinks"}</a></div>',unsafe_allow_html=True)
         else:
-            for line in totals["line_items"]:
-                name, decrease, increase, amount = st.columns([2.4, 0.7, 0.7, 1.2])
-                name.write(f"{line['name']} × {line['qty']}")
-                item_id = line["id"]
-                if decrease.button("➖", key=f"dec_{item_id}"):
-                    st.session_state.cart[item_id] -= 1
-                    if st.session_state.cart[item_id] <= 0:
-                        del st.session_state.cart[item_id]
-                    st.rerun()
-                if increase.button("➕", key=f"inc_{item_id}"):
-                    st.session_state.cart[item_id] += 1
-                    st.rerun()
-                amount.write(format_vnd(line["line_total"]))
+            with st.container(key="mint_lines"):
+                for line in totals["line_items"]:
+                    name, decrease, increase, amount = st.columns([2.4, 0.7, 0.7, 1.2])
+                    name.write(f"{line['name']} × {line['qty']}")
+                    item_id = line["id"]
+                    if decrease.button("−", use_container_width=True, key=f"dec_{item_id}"):
+                        st.session_state.cart[item_id] -= 1
+                        if st.session_state.cart[item_id] <= 0:
+                            del st.session_state.cart[item_id]
+                        st.rerun()
+                    if increase.button("+", use_container_width=True, key=f"inc_{item_id}"):
+                        st.session_state.cart[item_id] += 1
+                        st.rerun()
+                    amount.write(format_vnd(line["line_total"]))
 
             if totals["free_cups"]:
                 st.success(f"{t('promo_applied')} ({t('free_cups')}: **{totals['free_cups']}**)")
             st.divider()
-            delivery_labels = {"ship": t("delivery_ship"), "pickup": t("delivery_pickup")}
-            delivery_option = st.radio(
-                t("delivery_method"), ["ship", "pickup"],
-                format_func=delivery_labels.get,
-            )
-            cust_name = st.text_input(t("cust_name"), placeholder="VD: Trần Thảo Vy")
-            cust_phone = st.text_input(t("cust_phone"), placeholder="VD: 0909 888 777")
-            cust_address = (
-                st.text_input(t("cust_address"), placeholder="VD: 45 Lê Lợi, Quận 1, TP.HCM")
-                if delivery_option == "ship" else "Nhận tại quầy Mint.saigon (Quận 1, TP.HCM)"
-            )
-            cust_note = st.text_input(t("cust_note"))
-            after_discount = totals["subtotal"] - totals["discount"]
-            shipping_fee = 0 if delivery_option == "pickup" or after_discount >= 150000 else 20000
-            grand_total = after_discount + shipping_fee
-            payment_labels = {"transfer": t("pay_transfer"), "cod": t("pay_cod")}
-            bank = st.session_state.get("bank_info") or {}
-            has_qr = all(bank.get(key) for key in ("account_no", "account_name", "bank_id"))
-            payment_option = st.radio(
-                t("payment_method"), ["transfer", "cod"] if has_qr else ["cod"],
-                format_func=payment_labels.get,
-            )
+            delivery, payment = st.columns(2,gap="large")
+            with delivery:
+                st.subheader("Thông tin nhận hàng" if vi else "Delivery details")
+                delivery_labels = {"ship": t("delivery_ship"), "pickup": t("delivery_pickup")}
+                delivery_option = st.radio(
+                    t("delivery_method"), ["ship", "pickup"],
+                    format_func=delivery_labels.get,
+                )
+                cust_name = st.text_input(t("cust_name"), placeholder="VD: Trần Thảo Vy")
+                cust_phone = st.text_input(t("cust_phone"), placeholder="VD: 0909 888 777")
+                cust_address = (
+                    st.text_input(t("cust_address"), placeholder="VD: 45 Lê Lợi, Quận 1, TP.HCM")
+                    if delivery_option == "ship" else "Nhận tại quầy Mint.saigon (Quận 1, TP.HCM)"
+                )
+                cust_note = st.text_input(t("cust_note"))
+                after_discount = totals["subtotal"] - totals["discount"]
+                shipping_fee = 0 if delivery_option == "pickup" or after_discount >= 150000 else 20000
+                grand_total = after_discount + shipping_fee
+            with payment:
+                st.subheader("Thanh toán" if vi else "Payment")
+                payment_labels = {"transfer": t("pay_transfer"), "cod": t("pay_cod")}
+                bank = st.session_state.get("bank_info") or {}
+                has_qr = all(bank.get(key) for key in ("account_no", "account_name", "bank_id"))
+                payment_option = st.radio(
+                    t("payment_method"), ["transfer", "cod"] if has_qr else ["cod"],
+                    format_func=payment_labels.get,
+                )
 
-            summary = [
-                (f"{t('subtotal')} ({totals['total_cups']} {'ly' if vi else 'cups'})", totals["subtotal"]),
-                (t("discount"), -totals["discount"]),
-                (t("shipping_fee"), shipping_fee),
-                (t("total"), grand_total),
-            ]
-            for label, value in summary:
-                left, right = st.columns([3, 1])
-                left.write(label)
-                right.markdown(f"**{format_vnd(value)}**")
+                summary = [
+                    (f"{t('subtotal')} ({totals['total_cups']} {'ly' if vi else 'cups'})", totals["subtotal"]),
+                    (t("discount"), -totals["discount"]),
+                    (t("shipping_fee"), shipping_fee),
+                    (t("total"), grand_total),
+                ]
+                bill = "".join(f"<div><span>{escape(label)}</span><b>{format_vnd(value)}</b></div>"
+                               for label,value in summary)
+                st.markdown(f'<div class="mbill">{bill}</div>',unsafe_allow_html=True)
+                if payment_option == "transfer":
+                    query = urlencode({"amount": grand_total, "addInfo": "MINT SAIGON", "accountName": bank["account_name"]})
+                    qr_url = f"https://img.vietqr.io/image/{bank['bank_id']}-{bank['account_no']}-compact2.png?{query}"
+                    st.info(f"{t('qr_guide')} **{format_vnd(grand_total)}**")
+                    st.image(qr_url, width=230)
 
-            if payment_option == "transfer":
-                query = urlencode({"amount": grand_total, "addInfo": "MINT SAIGON", "accountName": bank["account_name"]})
-                qr_url = f"https://img.vietqr.io/image/{bank['bank_id']}-{bank['account_no']}-compact2.png?{query}"
-                st.info(f"{t('qr_guide')} **{format_vnd(grand_total)}**")
-                st.image(qr_url, width=230)
-
-            quote = [(line["id"], line["price"], line["qty"]) for line in totals["line_items"]]
-            if st.button(t("place_order"), key=f"place_{grand_total}_{quote}", use_container_width=True):
-                if not cust_name.strip() or not cust_phone.strip():
-                    st.warning("Vui lòng nhập tên và số điện thoại trước khi đặt hàng!" if vi else "Please enter your name and phone number.")
-                else:
-                    new_order = {
-                        "order_id": f"MINT-{uuid4().hex[:10].upper()}",
-                        "created_at": datetime.now().strftime("%d/%m/%Y %H:%M"),
-                        "customer": cust_name.strip(),
-                        "phone": cust_phone.strip(),
-                        "delivery_type": "Giao hàng tận nơi" if delivery_option == "ship" else "Nhận tại quán",
-                        "address": f"{cust_address} ({cust_note})" if cust_note else cust_address,
-                        "payment": "Chuyển khoản (VietQR)" if payment_option == "transfer" else "Tiền mặt",
-                        "items": totals["line_items"],
-                        "subtotal": totals["subtotal"],
-                        "discount": totals["discount"],
-                        "shipping": shipping_fee,
-                        "total": grand_total,
-                        "status": "Chờ xác nhận",
-                    }
-                    st.session_state.orders.insert(0, new_order)
-                    st.session_state.last_invoice = new_order
-                    st.session_state.cart = {}
-                    st.rerun()
+                quote = [(line["id"], line["price"], line["qty"]) for line in totals["line_items"]]
+                if st.button(t("place_order"), type="primary", key=f"place_{grand_total}_{quote}", use_container_width=True):
+                    if not cust_name.strip() or not cust_phone.strip():
+                        st.warning("Vui lòng nhập tên và số điện thoại trước khi đặt hàng!" if vi else "Please enter your name and phone number.")
+                    else:
+                        new_order = {
+                            "order_id": f"MINT-{uuid4().hex[:10].upper()}",
+                            "created_at": datetime.now().strftime("%d/%m/%Y %H:%M"),
+                            "customer": cust_name.strip(),
+                            "phone": cust_phone.strip(),
+                            "delivery_type": "Giao hàng tận nơi" if delivery_option == "ship" else "Nhận tại quán",
+                            "address": f"{cust_address} ({cust_note})" if cust_note else cust_address,
+                            "payment": "Chuyển khoản (VietQR)" if payment_option == "transfer" else "Tiền mặt",
+                            "items": totals["line_items"],
+                            "subtotal": totals["subtotal"],
+                            "discount": totals["discount"],
+                            "shipping": shipping_fee,
+                            "total": grand_total,
+                            "status": "Chờ xác nhận",
+                        }
+                        st.session_state.orders.insert(0, new_order)
+                        st.session_state.last_invoice = new_order
+                        st.session_state.cart = {}
+                        st.rerun()
 
     if st.session_state.last_invoice:
         inv = st.session_state.last_invoice
@@ -1168,7 +1341,12 @@ def select_editor(uid=None):
 
 
 def admin_page():
-    st.title(f"🔐 {t('admin_title')}")
+    logo = BytesIO()
+    load_logo().save(logo, format="PNG")
+    encoded = b64encode(logo.getvalue()).decode()
+    heading = "Quản trị cửa hàng" if st.session_state.lang=="vi" else "Store management"
+    st.markdown(f'<div class="madmin"><div><small>Mint.saigon · Admin</small><b>{heading}</b></div>'
+                f'<img alt="" src="data:image/png;base64,{encoded}"></div>',unsafe_allow_html=True)
 
     # Xác thực mã PIN Admin
     if not st.session_state.admin_authenticated:
@@ -1198,22 +1376,25 @@ def admin_page():
     else:
         st.caption("Menu · Supabase")
     tab_orders, tab_menu, tab_settings = st.tabs(
-        ["📦 Quản lý Đơn hàng", "🍫 Quản lý Menu & Hình ảnh", "⚙️ Khuyến mãi & Ngân hàng"]
+        ["Đơn hàng", "Thực đơn", "Cài đặt"]
     )
 
     # TAB 1: QUẢN LÝ ĐƠN HÀNG & DOANH THU
     with tab_orders:
         orders = st.session_state.orders
-        total_rev = sum(o["total"] for o in orders)
+        total_rev = sum(o["total"] for o in orders if o["status"]=="Hoàn thành")
         total_disc = sum(o["discount"] for o in orders)
 
         m1, m2, m3 = st.columns(3)
-        m1.metric("Tổng doanh thu", format_vnd(total_rev))
+        m1.metric("Doanh thu đơn hoàn thành", format_vnd(total_rev))
         m2.metric("Tổng số đơn hàng", f"{len(orders)} đơn")
         m3.metric("Tổng ưu đãi Mua 2 Tặng 1", format_vnd(total_disc))
 
         st.divider()
+        status_filter = st.selectbox("Lọc đơn theo trạng thái", ["Tất cả", "Chờ xác nhận", "Đang pha chế", "Đang giao", "Hoàn thành", "Đã hủy"])
         for idx, order in enumerate(orders):
+            if status_filter != "Tất cả" and status_filter != order["status"]:
+                continue
             with st.expander(
                 f"🧾 {order['order_id']} | {order['customer']} — {format_vnd(order['total'])} [{order['status']}]",
                 expanded=(idx == 0),
@@ -1238,11 +1419,14 @@ def admin_page():
 
     # TAB 2: QUẢN LÝ MENU & UPLOAD ẢNH
     with tab_menu:
-        st.subheader("➕ Thêm món cacao mới vào Menu")
-        focus_id = add_product_form()
+        with st.expander("＋ Thêm món mới", expanded=bool(st.session_state.get("mint_added"))):
+            focus_id = add_product_form()
         st.divider()
         st.subheader(f"📋 Danh sách món hiện tại ({len(st.session_state.menu)})")
+        find = st.text_input("Tìm món cần sửa", placeholder="Nhập tên món").strip().casefold()
         for item in sorted(st.session_state.menu, key=lambda x: x["id"] != focus_id):
+            if find not in item["name"].casefold() and item["id"] != focus_id:
+                continue
             uid = f"{item['id']}_{item['revision']}"
             if st.session_state.get("mint_editor") != uid:
                 with st.container(border=True):
@@ -1328,7 +1512,7 @@ def render_store():
     small.thumbnail(icon.size, Image.Resampling.LANCZOS)
     icon.paste(small, ((128-small.width)//2, (128-small.height)//2))
     st.set_page_config(page_title="Mint.saigon | Artisan Cacao", page_icon=icon,
-                       layout="wide", initial_sidebar_state="expanded")
+                       layout="wide", initial_sidebar_state="collapsed")
 
     init_state()
     st.markdown("<style>" + SITE_CSS + "</style>", unsafe_allow_html=True)
@@ -1360,12 +1544,13 @@ def render_store():
     page = st.navigation([store, admin])
     if page.url_path == store.url_path:
         st.markdown(hero(logo, vi), unsafe_allow_html=True)
-        st.markdown('<div id="mint-guide"></div>', unsafe_allow_html=True)
-        with st.expander("Cách đặt món" if vi else "How to order"):
-            st.write("Mở menu bên dưới, chọn món bạn thích rồi làm theo hướng dẫn của cửa hàng."
-                     if vi else "Browse the menu below, choose your items and follow the store instructions.")
-        st.markdown('<div id="mint-menu"></div>', unsafe_allow_html=True)
+        guide(vi)
+    else:
+        st.markdown(SECTIONS, unsafe_allow_html=True)
     page.run()
+    if page.url_path == store.url_path:
+        st.markdown(f'<footer class="mfoot"><div><b>Mint.saigon</b><small>Artisan cacao bar · Sài Gòn</small></div>'
+                    f'<nav><a href="#mint-menu">Menu</a><a href="#mint-home">{"Đầu trang" if vi else "Back to top"} ↑</a></nav></footer>',unsafe_allow_html=True)
 
 
 
@@ -1509,13 +1694,12 @@ def main():
 <style>
 .st-key-mint_chat_launcher {
     position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
+    right: 3%;
     bottom: calc(1rem + env(safe-area-inset-bottom));
     width: fit-content !important;
     z-index: 991;
 }
-.st-key-mint_chat_launcher button {
+.st-key-mint_chat_launcher [data-testid=stButton] button {
     background: #81d8d0 !important;
     color: #2c1a15 !important;
     border: 1px solid #078a85 !important;
