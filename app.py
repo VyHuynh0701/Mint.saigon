@@ -1270,14 +1270,14 @@ STYLE = """
 .stApp:has(.mh) [data-testid=stToolbar]{background:transparent}
 .stApp:has(.mh) :is([data-testid=stToolbarActions],[data-testid=stAppDeployButton],[data-testid=stMainMenu],.stAppDeployButton,#MainMenu){display:none!important}
 .stApp:has(.mh) [data-testid=stSidebarCollapsedControl]{top:20px;left:12px;background:#83ded6;border-radius:50%}
-.mh{margin:-1rem -5.556% 0;height:100svh;min-height:580px;position:relative;isolation:isolate;overflow:hidden;background:#dcefe9;color:#321f19;font:500 14px Arial,sans-serif}
+.mh{margin:-1rem -5.556% 0;height:100svh;min-height:580px;position:relative;isolation:isolate;overflow:hidden;background:#f7ecdc;color:#321f19;font:500 14px Arial,sans-serif}
 .mh *{box-sizing:border-box}
 .mh a,.mh a:visited,.ms a,.ms a:visited{color:inherit;text-decoration:none!important}
 .mh a:hover,.ms a:hover{color:#00635e}
 .mh .word{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);width:min(96%,166vh);display:flex;align-items:center;justify-content:space-between}
 .mh .side{width:32%;display:block;fill:#311e18}
-.mh .disc{position:relative;width:32.5%;aspect-ratio:1;border-radius:50%;background:#94e5db;display:grid;place-items:center;box-shadow:0 6px 26px #36160017}
-.mh .disc img:first-child{position:absolute;width:81%;height:81%;object-fit:contain;border-radius:50%;background:#e3f9f2}
+.mh .disc{position:relative;width:32.5%;aspect-ratio:1;border-radius:50%;background:var(--mint-ring);display:grid;place-items:center;box-shadow:0 6px 26px #36160017}
+.mh .disc img:first-child{position:absolute;width:81%;height:81%;object-fit:contain;border-radius:50%;background:#fff8ec}
 .mh .seal{position:absolute;width:100%;height:100%;animation:turnmint 44s linear infinite}
 .mh .disc:hover .seal{animation-play-state:paused}
 @keyframes turnmint{to{transform:rotate(360deg)}}
@@ -1323,13 +1323,13 @@ STYLE = """
 @media(prefers-reduced-motion:reduce){.mh .seal{animation:none}.stMain:has(.mh){scroll-behavior:auto}}
 .stApp:has(.mh) [data-testid=stHeader]{pointer-events:none}
 .stApp:has(.mh) [data-testid=stHeader] button{pointer-events:auto}
-.st-key-mint_landing{position:relative;--reach:clamp(72px,5vw,96px);--fan-size:clamp(15px,1.12vw,22px)}
+.st-key-mint_landing{position:relative;--mint-ring:#94e5db;--fan-gap:clamp(12px,1.45vw,26px);--reach:clamp(72px,5vw,96px);--fan-size:clamp(15px,1.12vw,22px)}
 .stApp:has(.mh) [data-testid=stHeader],.stApp:has(.mh) [data-testid=stHeader] *{pointer-events:none!important}
 .stApp:has(.mh) [data-testid=stHeader] button,.stApp:has(.mh) [data-testid=stHeader] button *{pointer-events:auto!important}
-.mh .fan{position:absolute;inset:0 0 auto auto;z-index:20}
-.mh .fan:before{content:"";position:absolute;top:0;right:0;width:calc(var(--reach) - 18px);aspect-ratio:1;background:radial-gradient(circle at top right,transparent 46%,#049d96 47% 70%,transparent 71%);pointer-events:none}
+.mh .fan{position:absolute;inset:var(--fan-gap) var(--fan-gap) auto auto;z-index:20}
+.mh .fan:before{content:"";position:absolute;top:0;right:0;width:calc(var(--reach) - 18px);aspect-ratio:1;background:radial-gradient(circle at top right,transparent 46%,var(--mint-ring) 47% 70%,transparent 71%);pointer-events:none}
 .st-key-mint_contact_link,.mh .fan a{position:absolute!important;top:-18px;right:0;transform-origin:right center;transform:rotate(var(--angle)) translateX(calc(-1 * var(--reach)));width:max-content!important;height:38px;z-index:30}
-.st-key-mint_contact_link{--angle:-11deg;top:calc(-1rem - 18px);right:-5.556%}
+.st-key-mint_contact_link{--angle:-11deg;top:calc(var(--fan-gap) - 1rem - 18px);right:calc(var(--fan-gap) - 5.556%)}
 .mh .fan a:nth-child(1){--angle:-34deg}
 .mh .fan a:nth-child(2){--angle:-57deg}
 .mh .fan a:nth-child(3){--angle:-80deg}
@@ -1343,7 +1343,7 @@ STYLE = """
 .st-key-mint_landing .mh .brand{left:52px;top:22px;transform:none;font-size:22px}
 .st-key-mint_landing .mh .brand img{width:50px}
 .st-key-mint_contact_link,.mh .fan a{height:30px;top:-15px}
-.st-key-mint_contact_link{top:calc(-1rem - 15px)}
+.st-key-mint_contact_link{top:calc(var(--fan-gap) - 1rem - 15px)}
 .st-key-mint_contact_link a{height:30px;min-height:30px!important}
 }
 @media(max-width:390px){.st-key-mint_landing .mh .brand img{display:none}}
@@ -1368,7 +1368,6 @@ STYLE = """
 .mf .mfbrand{position:absolute;top:66px;left:1%;width:32%;display:flex;align-items:center;gap:1%}
 .mfbrand img{width:54%;margin-left:-5%;transform:rotate(-8deg)}
 .mfbrand b{font:bold clamp(26px,2.65vw,58px) Georgia,serif;letter-spacing:-.05em}
-.mf i{position:absolute;left:35%;top:calc(var(--begin) + 9px);text-transform:uppercase;color:#786d63}
 .mf nav{position:absolute;left:46%;top:var(--begin);display:grid;grid-template-columns:10vw 11vw;text-transform:uppercase}
 .mf nav a,.st-key-foot_contact a{height:var(--row);display:flex!important;align-items:center;white-space:nowrap;padding:0!important;background:transparent!important}
 .st-key-foot_contact{position:absolute!important;left:56.667%;top:calc(var(--begin) + 2 * var(--row));width:max-content!important}
@@ -1385,7 +1384,6 @@ STYLE = """
 .st-key-foot_language label:has(input:checked) p{border-color:#009c94!important;color:#211915!important}
 .st-key-foot_language label:focus-within{outline:1px solid #00766e}
 @media(max-width:1250px){
-.mf i{left:39%;top:40px}
 .mf nav{left:39%;grid-template-columns:14vw 13vw}
 .st-key-foot_contact{left:53.333%}
 .st-key-foot_language{left:69%;top:85px}
@@ -1399,7 +1397,6 @@ STYLE = """
 .mfbrand b{font-size:clamp(23px,6vw,34px)}
 .mf .mftop{right:6%;top:32px}
 .mftop svg{width:30px}
-.mf i{left:8%;top:128px}
 .mf nav{left:8%;grid-template-columns:45vw 40vw}
 .st-key-foot_contact{left:53.333%}
 .st-key-foot_language{left:3.333%;top:300px}
@@ -2301,7 +2298,6 @@ def mint_footer(contact):
         st.markdown(f"""
 <footer class="mf">
 <a href="#mint-home" class="mfbrand"><img src="{mascot}" alt=""><b>Mint.saigon</b></a>
-<i>({nav_label})</i>
 <nav aria-label="{nav_label}">
 <a href="#mint-home">{t("ui_911_37")}</a><a href="#mint-guide">{t("ui_905_27")}</a>
 <a href="#mint-story">{t("ui_921_38")}</a><a href="#mint-cart">{t("ui_1143_10")}</a>
