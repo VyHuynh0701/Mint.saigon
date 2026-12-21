@@ -1,4 +1,4 @@
-"""MINT-V2.2 | Mint.saigon | Artisan Cacao. Start with streamlit run app.py."""
+"""MINT-V2.3 | Mint.saigon | Artisan Cacao. Start with streamlit run app.py."""
 import base64
 import json
 import logging
@@ -822,9 +822,6 @@ STYLE = """
 .mh .brand img{width:clamp(75px,8vw,130px);height:auto}
 .mh .index{position:absolute;left:64px;top:30px;font-size:12px;letter-spacing:1px;font-weight:bold}
 .mh .index i{font-weight:400;margin-left:8px}
-.mh .fan{position:absolute;top:0;right:0;width:170px;height:175px}
-.mh .fan:before{content:"";position:absolute;right:-46px;top:-46px;width:92px;height:92px;border-radius:50%;border:15px solid #079d95;box-sizing:border-box}
-.mh .fan a{position:absolute;right:0;top:-14px;transform-origin:100% 50%;transform:rotate(var(--r));padding:6px 57px 6px 0;font:bold 13px/16px Arial;letter-spacing:.5px;white-space:nowrap}
 .mh .base{position:absolute;bottom:6%;left:4%;right:4%;display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:end}
 .mh .base .go,.ms .go,.ms .go:visited,.mh .base .go:visited{background:#321f19;color:#fffaf0!important;padding:15px 24px;display:inline-flex;align-items:center;gap:25px;border-radius:40px;width:fit-content;font:bold 15px Arial;transition:background .2s}
 .mh .base .go:hover,.ms .go:hover{background:#00645e}
@@ -852,9 +849,6 @@ STYLE = """
 .mh .brand{top:20px;font-size:25px;gap:6px}
 .mh .brand img{width:66px}
 .mh .index{display:none}
-.mh .fan{inset:74px 0 auto;width:100%;height:auto;display:flex;justify-content:center;gap:4vw}
-.mh .fan:before{display:none}
-.mh .fan a{position:static;transform:none;font-size:11px;padding:8px 0}
 .mh .base{display:flex;flex-direction:column-reverse;align-items:center;gap:20px;bottom:10%;left:6%;right:6%}
 .mh .copy{max-width:340px;font-size:14px}
 .mh .word{top:44%;width:98%}
@@ -864,6 +858,24 @@ STYLE = """
 .mk{padding:2rem 0 1rem}
 }
 @media(prefers-reduced-motion:reduce){.mh .seal{animation:none}.stMain:has(.mh){scroll-behavior:auto}}
+.stApp:has(.mh) [data-testid=stHeader]{pointer-events:none}
+.stApp:has(.mh) [data-testid=stHeader] button{pointer-events:auto}
+.st-key-mint_landing{position:relative}
+.st-key-mint_contact_link{position:absolute!important;top:12px;right:0;z-index:50;width:104px!important}
+.st-key-mint_contact_link a,.mh .fan a{display:flex!important;align-items:center;justify-content:center;min-height:42px;padding:0 9px!important;border-radius:22px;text-decoration:none!important;background:#fffaf0e8;color:#342019!important}
+.st-key-mint_contact_link a p,.mh .fan a{font:700 13px Arial!important;letter-spacing:.6px;margin:0!important;color:#342019!important}
+.st-key-mint_contact_link a:hover,.mh .fan a:hover{background:#9ee4da!important}
+.mh .fan{position:absolute;top:70px;right:5%;display:grid;gap:5px;width:104px;z-index:20}
+@media(max-width:760px){
+.st-key-mint_contact_link{top:58px;left:0;right:auto;width:26%!important}
+.mh .fan{top:74px;left:30%;right:5%;width:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.st-key-mint_contact_link a,.mh .fan a{padding:0 3px!important;min-height:44px}
+.st-key-mint_contact_link a p,.mh .fan a{font-size:11px!important;letter-spacing:0;white-space:nowrap}
+}
+.stApp:has(.mh) [data-testid=stHeader],.stApp:has(.mh) [data-testid=stHeader] *{pointer-events:none!important}
+.stApp:has(.mh) [data-testid=stHeader] button,.stApp:has(.mh) [data-testid=stHeader] button *{pointer-events:auto!important}
+.st-key-mint_contact_link{top:14px}
+@media(max-width:760px){.st-key-mint_contact_link{top:58px}}
 </style>
 """
 
@@ -889,9 +901,9 @@ def hero(logo, vi):
     <text font-family="Arial,sans-serif" font-size="14" fill="#321f19" font-weight="bold" letter-spacing="3" dy="5"><textPath xlink:href="#circle" textLength="1128"> MINT.SAIGON ✦ ARTISAN CACAO BAR ✦ MINT.SAIGON ✦ ARTISAN CACAO BAR ✦ MINT.SAIGON ✦ ARTISAN CACAO BAR ✦ </textPath></text></svg>"""
     seal = "data:image/svg+xml;base64," + b64encode(ring.encode()).decode()
     count = sum(st.session_state.cart.values())
-    links = [("mint-story","VỀ MINT" if vi else "ABOUT"),("mint-menu","MENU"),
+    links = [("mint-menu","MENU"),
              ("mint-guide","ĐẶT MÓN" if vi else "ORDER"),("mint-cart",("GIỎ" if vi else "BAG")+f" ({count})")]
-    nav = "".join(f'<a href="#{target}" style="--r:{-10-i*22}deg">{label}</a>' for i,(target,label) in enumerate(links))
+    nav = "".join(f'<a href="#{target}" target="_self">{label}</a>' for i,(target,label) in enumerate(links))
     return STYLE + SECTIONS + f"""
 <div class="mh" id="mint-home">
 <img class="bg" src="{drink}" alt="">
@@ -1102,7 +1114,7 @@ def menu_section(vi):
         title = "Mua 2 tặng 1" if vi else "Buy 2, get 1 free"
         promo = (f'<div class="offer"><div><small>Mint.saigon · {"Ưu đãi" if vi else "Special offer"}</small>'
                  f'<b>{title}</b></div><div>{escape(t("banner_sub"))}</div></div>')
-    st.markdown(f'<div id="mint-menu">{promo}</div><div class="mk"><small>03 / 04 &nbsp; · &nbsp; Menu &nbsp; · &nbsp; MINT-V2.2</small>'
+    st.markdown(f'<div id="mint-menu">{promo}</div><div class="mk"><small>03 / 04 &nbsp; · &nbsp; Menu &nbsp; · &nbsp; MINT-V2.3</small>'
                 f'<strong>{t("menu_heading")}</strong></div>', unsafe_allow_html=True)
     show_saved_price()
     items = st.session_state.menu
@@ -1484,6 +1496,7 @@ def admin_page():
 
     # TAB 3: CẤU HÌNH BANNER KHUYẾN MÃI & TÀI KHOẢN VIETQR
     with tab_settings:
+        contact_settings()
         st.subheader("🎁 Chương trình khuyến mãi Banner")
         promo_on = st.toggle("Bật khuyến mãi Mua 2 Tặng 1 toàn cửa hàng", value=st.session_state.promo_active)
         if promo_on != st.session_state.promo_active:
@@ -1504,6 +1517,118 @@ def admin_page():
                 st.success("Đã cập nhật tài khoản VietQR!")
 
 
+CONTACT_DEFAULTS = {
+    "address": "12 đường Cacao, Quận 1, TP.HCM", "hours": "08:00 – 22:00", "phone": "077.3646.6095", "email": "", "social": "Mint.saigon",
+    "story_vi": "Mint.saigon bắt đầu từ một ý tưởng giản dị. Giữa một ngày Sài Gòn vội vã, hãy dành vài phút để nhâm nhi một ly cacao. Vị bạc hà mát dịu đi cùng vị cacao đậm đà, còn chú lười nằm nghỉ trên logo nhắc mình cứ thong thả thưởng thức từng ngụm.",
+    "story_en": "Mint.saigon grew from a simple idea. Even on a busy day in Saigon, there’s time to pause for a cup of cacao. Cool mint meets rich chocolate, and the sleepy sloth on our logo is a reminder to take it one sip at a time.",
+}
+
+
+def contact_info():
+    pg = bool(get_secret("SUPABASE_DB_URL"))
+    with menu_db() as run:
+        if pg:
+            exists = run("SELECT to_regclass('mint.contact_info') AS tab").fetchone()["tab"]
+        else:
+            exists = run("SELECT name FROM sqlite_master WHERE type='table' AND name='mint_contact_info'").fetchone()
+        if exists:
+            table = "mint.contact_info" if pg else "mint_contact_info"
+            row = run(f"SELECT details FROM {table} WHERE id=1").fetchone()
+            if row:
+                return {**CONTACT_DEFAULTS, **json.loads(row["details"])}
+    return CONTACT_DEFAULTS.copy()
+
+
+def contact_settings():
+    if not st.session_state.get("admin_authenticated"):
+        return
+    info = contact_info()
+    with st.expander("Thông tin quán và trang Liên hệ"):
+        st.caption("Nội dung này hiển thị công khai. Để trống thông tin chưa có.")
+        with st.form("edit_contact"):
+            for key, label in [("address","Địa chỉ nhận món"), ("hours","Giờ mở cửa"),
+                               ("phone","Điện thoại"), ("email","Email"), ("social","Tên mạng xã hội hoặc đường dẫn https://…")]:
+                info[key] = st.text_input(label, value=info[key], key="contact_"+key).strip()
+            for lang, label in [("vi","Ý tưởng hình thành"), ("en","Câu chuyện tiếng Anh")]:
+                key = "story_" + lang
+                info[key] = st.text_area(label, value=info[key], height=145, key="contact_"+key).strip()
+            if st.form_submit_button("Lưu thông tin quán"):
+                from urllib.parse import urlsplit
+                try:
+                    url = urlsplit(info["social"])
+                    valid = url.scheme == "https" and bool(url.hostname)
+                except ValueError:
+                    valid = False
+                if "://" in info["social"] and not valid:
+                    st.error("Hãy nhập đường dẫn đầy đủ bắt đầu bằng https://")
+                    return
+                pg = bool(get_secret("SUPABASE_DB_URL"))
+                table = "mint.contact_info" if pg else "mint_contact_info"
+                with menu_db() as run:
+                    run(f"CREATE TABLE IF NOT EXISTS {table} (id integer PRIMARY KEY CHECK(id=1),details text NOT NULL)")
+                    if pg:
+                        run("ALTER TABLE mint.contact_info ENABLE ROW LEVEL SECURITY")
+                        run("REVOKE ALL ON mint.contact_info FROM PUBLIC, anon, authenticated")
+                    run(f"INSERT INTO {table}(id,details) VALUES(1,%s) ON CONFLICT(id) DO UPDATE SET details=excluded.details",
+                        (json.dumps(info, ensure_ascii=False),))
+                if contact_info() == info:
+                    st.success("Đã lưu thông tin trên trang Liên hệ.")
+                else:
+                    st.warning("Hãy kiểm tra lại thông tin vừa lưu.")
+
+
+def contact_page(store):
+    from urllib.parse import quote
+    vi = st.session_state.lang == "vi"
+    data = contact_info()
+    rows = []
+    def add(title, value, link=""):
+        if not value:
+            return
+        value = escape(value)
+        if link:
+            value = f'<a href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">{value} ↗</a>'
+        rows.append(f'<div><small>{title}</small>{value}</div>')
+    sample = " · Thông tin mẫu" if vi else " · Example"
+    address = data["address"]
+    if address:
+        example = address == CONTACT_DEFAULTS["address"]
+        add(("Địa chỉ" if vi else "Address") + (sample if example else ""), address,
+            "" if example else "https://www.google.com/maps/search/?api=1&query="+quote(address))
+    add(("Giờ mở cửa" if vi else "Opening hours") + (sample if data["hours"] == CONTACT_DEFAULTS["hours"] else ""), data["hours"])
+    add("Điện thoại" if vi else "Phone", data["phone"], "tel:"+ "".join(c for c in data["phone"] if c in "+0123456789"))
+    add("Email", data["email"], "mailto:"+quote(data["email"],safe="@"))
+    if data["social"].startswith("https://"):
+        add("Mạng xã hội" if vi else "Social", "Mint.saigon", data["social"])
+    else:
+        add("Mạng xã hội" if vi else "Social", data["social"])
+    add("Giao hàng" if vi else "Delivery", "Nội thành TP.HCM · Miễn phí từ 150.000₫ sau ưu đãi" if vi else "HCMC · Free from 150,000₫ after discounts")
+    story = escape(data["story_vi" if vi else "story_en"] or data["story_vi"])
+    image = get_drink_image_uri("images/cacao_mint.png", "Cacao Mint", "cacao_mint")
+    st.markdown("""
+<style>
+.mc{margin:18px auto 0;display:grid;grid-template-columns:42% 1fr;gap:6%;color:#36221b;align-items:center}
+.mc img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:48% 48% 6px 6px}
+.mc small{display:block;font:700 11px/1.6 Arial;letter-spacing:2px;color:#00665e;text-transform:uppercase}
+.mc h1{font:normal clamp(48px,6vw,90px)/1.2 Georgia;color:#352019;letter-spacing:-.045em;padding:12px 0 25px}
+.mc section>div{border-top:1px solid #d9cfc2;padding:13px 0;font-size:18px;overflow-wrap:anywhere}
+.mc a{color:#005f59!important}
+.mcstory{padding:clamp(24px,5vw,72px);margin-top:48px;background:#beebe4;color:#352019;border-radius:12px}
+.mcstory strong{font:normal clamp(30px,4vw,54px)/1.2 Georgia;letter-spacing:-.03em}
+.mcstory div{margin-top:20px;max-width:800px;line-height:1.8;font-size:17px;white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:720px){.mc{grid-template-columns:1fr;gap:24px}.mc img{aspect-ratio:2;border-radius:12px;object-position:center 38%}.mcstory{margin-top:16px}}
+</style>""", unsafe_allow_html=True)
+    st.markdown('<div style="height:38px"></div>',unsafe_allow_html=True)
+    st.page_link(store, label="← Về cửa hàng" if vi else "← Back to shop")
+    body = (f'<div class="mc"><img src="{image}" alt="Cacao Mint"><section><small>Mint.saigon · Artisan Cacao Bar</small>'
+            f'<h1>{"Liên hệ" if vi else "Contact"}</h1>{"".join(rows)}</section></div>')
+    if story:
+        body += (f'<section class="mcstory"><strong>{"Ý tưởng hình thành" if vi else "Our story"}</strong>'
+                 f'<div>{story}</div></section>')
+    st.markdown(body, unsafe_allow_html=True)
+    st.page_link(store, label="← Chọn món tại Mint" if vi else "← Order at Mint")
+
+
 def render_store():
 
     logo = load_logo()
@@ -1511,7 +1636,7 @@ def render_store():
     small = logo.copy()
     small.thumbnail(icon.size, Image.Resampling.LANCZOS)
     icon.paste(small, ((128-small.width)//2, (128-small.height)//2))
-    st.set_page_config(page_title="Mint.saigon | MINT-V2.2", page_icon=icon,
+    st.set_page_config(page_title="Mint.saigon | MINT-V2.3", page_icon=icon,
                        layout="wide", initial_sidebar_state="collapsed")
 
     init_state()
@@ -1541,9 +1666,15 @@ def render_store():
     vi = st.session_state.lang == "vi"
     store = st.Page(storefront_page, title=t("nav_store"), icon="🛍️", default=True)
     admin = st.Page(admin_page, url_path="Admin", title=t("nav_admin"), icon="🔐")
-    page = st.navigation([store, admin])
+    def show_contact():
+        contact_page(store)
+    contact = st.Page(show_contact, title="Liên hệ" if vi else "Contact", url_path="lien-he")
+    page = st.navigation([store, contact, admin])
     if page.url_path == store.url_path:
-        st.markdown(hero(logo, vi), unsafe_allow_html=True)
+        with st.container(key="mint_landing"):
+            st.markdown(hero(logo, vi), unsafe_allow_html=True)
+            with st.container(key="mint_contact_link"):
+                st.page_link(contact, label="LIÊN HỆ" if vi else "CONTACT", use_container_width=True)
         guide(vi)
     else:
         st.markdown(SECTIONS, unsafe_allow_html=True)
@@ -13328,3 +13459,4 @@ PRODUCT_IMAGES = {
 
 if __name__ == "__main__":
     main()
+
