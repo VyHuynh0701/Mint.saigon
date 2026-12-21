@@ -681,6 +681,9 @@ def menu_db(invoices=False):
             finally:
                 db.close()
     except (sqlite3.Error, psycopg.Error, ValueError) as exc:
+        if dsn and isinstance(exc, (psycopg.OperationalError, psycopg.ProgrammingError, ValueError)) and not getattr(exc, "sqlstate", None):
+            st.error("Không kết nối được PostgreSQL. Kiểm tra SUPABASE_DB_URL trong Streamlit Secrets, mật khẩu database và trạng thái dự án Supabase.")
+            st.stop()
         if invoices:
             logging.error("Invoice storage error %s", type(exc).__name__)
             st.error("Không thể đọc hoặc lưu hóa đơn. Vui lòng kiểm tra kết nối và quyền truy cập cơ sở dữ liệu. Giỏ hàng vẫn được giữ.")
@@ -2080,6 +2083,38 @@ def select_editor(uid=None):
     st.session_state.mint_editor = uid
 
 
+def storage_check():
+    dsn = get_secret("SUPABASE_DB_URL")
+    if not dsn:
+        st.warning("Đang dùng SQLite trên máy chạy app. Chưa kết nối Supabase. Hãy thêm SUPABASE_DB_URL vào Streamlit Secrets.")
+    else:
+        st.caption("Đang dùng PostgreSQL qua SUPABASE_DB_URL")
+    if not st.button("Kiểm tra kết nối Supabase", key="check_storage"):
+        return
+    if not dsn:
+        st.info("Supabase → Connect → Session pooler. Dùng chuỗi PostgreSQL có mật khẩu cơ sở dữ liệu.")
+        return
+    try:
+        with psycopg.connect(dsn, sslmode="require", connect_timeout=8,
+                             prepare_threshold=None, row_factory=dict_row) as conn:
+            conn.execute("SET LOCAL statement_timeout = '6s'")
+            info = conn.execute("""SELECT
+                (SELECT count(*) FROM mint.products WHERE NOT archived) AS products,
+                (SELECT count(*) FROM mint.shop_invoices) AS invoices,
+                has_table_privilege('mint.shop_invoices','INSERT') AS can_insert,
+                has_table_privilege('mint.shop_invoices','UPDATE') AS can_update,
+                current_setting('transaction_read_only') AS readonly""").fetchone()
+            host = conn.info.host.lower()
+        source = "Supabase" if host.endswith((".supabase.co", ".pooler.supabase.com")) else "PostgreSQL"
+        st.success(f"Đã kết nối {source} · Đọc được {info['products']} món và {info['invoices']} hóa đơn.")
+        if not info["can_insert"] or not info["can_update"] or info["readonly"] == "on":
+            st.warning("Chưa đủ quyền ghi hoặc cập nhật hóa đơn.")
+        else:
+            st.caption("Có quyền INSERT và UPDATE trên bảng hóa đơn. Phép kiểm tra không tạo đơn thử.")
+    except (psycopg.Error, ValueError) as exc:
+        st.error("Không kiểm tra được hai bảng mint.products và mint.shop_invoices. Kiểm tra kết nối và quyền đọc. Mã lỗi " + (getattr(exc, "sqlstate", None) or type(exc).__name__))
+
+
 def admin_page():
     logo = BytesIO()
     load_logo().save(logo, format="PNG")
@@ -2091,37 +2126,12 @@ def admin_page():
     # Xác thực mã PIN Admin
     if not st.session_state.admin_authenticated:
         pin = get_secret("ADMIN_PIN")
-        state = st.session_state
-        if state.get("mint_demo_open"):
-            st.info("Bản demo · Chỉ dùng dữ liệu mẫu. Thay đổi không lưu vào cửa hàng.")
-            if st.button("Thoát bản demo"):
-                state.pop("mint_demo_open", None)
-                st.rerun()
-            orders, products, settings = st.tabs(["Đơn hàng", "Thực đơn", "Cài đặt"])
-            with orders:
-                own = state.get("last_invoice")
-                if own:
-                    st.caption("Hóa đơn vừa đặt trong phiên này")
-                    st.html(invoice_document(own))
-                    invoice_download(own, invoice_document(own), "demo_")
-                st.caption("Đơn mẫu để thực hành. Đăng nhập bằng ADMIN_PIN riêng để xem tất cả đơn thật.")
-                st.data_editor([{"Mã đơn":"DEMO01", "Món":"Cacao Mint", "Số lượng":2,
-                                 "Trạng thái":"Chờ xác nhận"}], hide_index=True, key="demo_orders")
-            with products:
-                st.data_editor([{"Tên món":m["name"], "Giá":m["price"], "Mở bán":True}
-                                for m in DEFAULT_MENU], num_rows="dynamic", hide_index=True, key="demo_menu")
-            with settings:
-                st.text_input("Tên quán", "Mint.saigon", key="demo_shop")
-                st.text_input("Giờ mở cửa", "06:00 - 00:00", key="demo_hours")
+        if not pin:
+            st.info("Hãy đặt ADMIN_PIN trong Streamlit Secrets để mở trang quản trị.")
             return
-        hint = local("Mật khẩu demo|Demo PIN|演示密码|Code démo")
-        pin_input = st.text_input(f'{t("admin_login_prompt")} · **{hint} 1234**',
-                                  type="password", key="mint_login_pin")
+        pin_input = st.text_input(t("admin_login_prompt"), type="password", key="mint_login_pin")
         if st.button(t("admin_login_btn")):
-            if pin_input == "1234":
-                state.mint_demo_open = True
-                st.rerun()
-            elif pin and pin_input == pin:
+            if pin_input == pin:
                 st.session_state.admin_authenticated = True
                 st.rerun()
             else:
@@ -2136,10 +2146,9 @@ def admin_page():
         st.rerun()
 
     show_saved_price()
-    if not get_secret("SUPABASE_DB_URL"):
-        st.warning("Menu đang lưu trên máy chạy ứng dụng (SQLite). Trên Streamlit Cloud, hãy đặt SUPABASE_DB_URL để giữ giá khi triển khai lại.")
-    else:
-        st.caption("Menu · Supabase")
+    orders = admin_invoices()
+    with st.container(key="mint_connection"):
+        storage_check()
     tab_orders, tab_menu, tab_settings = st.tabs(
         ["Đơn hàng", "Thực đơn", "Cài đặt"]
     )
@@ -2147,7 +2156,6 @@ def admin_page():
     # TAB 1: QUẢN LÝ ĐƠN HÀNG & DOANH THU
     with tab_orders:
         st.button("Làm mới đơn hàng", key="reload_orders")
-        orders = admin_invoices()
         if not orders:
             st.info("Chưa có đơn hàng.")
         total_rev = sum(o["total"] for o in orders if o["status"]=="Hoàn thành")
