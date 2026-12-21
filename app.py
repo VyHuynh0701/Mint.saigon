@@ -4,7 +4,7 @@ import json
 import logging
 import os
 from base64 import b64decode, b64encode
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from html import escape
 from io import BytesIO
@@ -2115,6 +2115,97 @@ def storage_check():
         st.error("Không kiểm tra được hai bảng mint.products và mint.shop_invoices. Kiểm tra kết nối và quyền đọc. Mã lỗi " + (getattr(exc, "sqlstate", None) or type(exc).__name__))
 
 
+def sales_summary(orders, start, end):
+    days = {start + timedelta(days=i): dict(count=0, qty=0, net=0, discount=0, shipping=0)
+            for i in range((end-start).days+1)}
+    products = {}
+    skipped = 0
+    for order in orders:
+        if order["status"] != "Hoàn thành":
+            continue
+        try:
+            date = datetime.strptime(order["created_at"], "%d/%m/%Y %H:%M").date()
+        except (KeyError, ValueError, TypeError):
+            skipped += 1
+            continue
+        if date not in days:
+            continue
+        day = days[date]
+        day["count"] += 1
+        day["net"] += order["subtotal"] - order["discount"]
+        day["discount"] += order["discount"]
+        day["shipping"] += order["shipping"]
+        seen = set()
+        for item in order["items"]:
+            uid = item.get("id") or item["name"]
+            row = products.setdefault(uid, dict(name=item["name"], qty=0, count=0, gross=0))
+            row["qty"] += item["qty"]
+            day["qty"] += item["qty"]
+            row["gross"] += item["qty"] * item["price"]
+            if uid not in seen:
+                row["count"] += 1
+                seen.add(uid)
+    ranked = sorted(products.values(), key=lambda x: (-x["qty"], -x["count"], x["name"]))
+    return days, ranked, skipped
+
+
+def render_sales(orders):
+    today = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    st.subheader("Doanh thu và món bán chạy")
+    st.caption("Chỉ tính đơn hoàn thành, theo ngày đặt tại Việt Nam. Doanh thu đã trừ ưu đãi và không gồm phí giao hàng.")
+    left, right = st.columns(2)
+    period = left.selectbox("Kỳ báo cáo", ["Hôm nay", "7 ngày qua", "30 ngày qua", "Tháng này",
+                                            "Một ngày", "Khoảng ngày"], index=1, key="sales_period")
+    end = today
+    if period == "Một ngày":
+        start = end = right.date_input("Ngày đặt hàng", today, max_value=today, format="DD/MM/YYYY", key="sales_single")
+    elif period == "Khoảng ngày":
+        dates = right.date_input("Từ ngày đến ngày", (today-timedelta(days=6), today),
+                                 max_value=today, format="DD/MM/YYYY", key="sales_range")
+        if len(dates) != 2:
+            st.info("Chọn thêm ngày kết thúc để xem báo cáo.")
+            return
+        start, end = dates
+    else:
+        start = today.replace(day=1) if period == "Tháng này" else today - timedelta(
+            days={"Hôm nay":0, "7 ngày qua":6, "30 ngày qua":29}[period])
+        right.caption(f"Từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}")
+    st.button("Làm mới báo cáo", key="reload_sales")
+    days, ranked, skipped = sales_summary(orders, start, end)
+    if skipped:
+        st.warning(f"Có {skipped} đơn hoàn thành thiếu ngày hợp lệ nên không thể xếp vào báo cáo.")
+    totals = {k:sum(d[k] for d in days.values()) for k in ("net","count","qty","shipping","discount")}
+    a, b, c = st.columns(3)
+    a.metric("Doanh thu bán hàng", format_vnd(totals["net"]))
+    b.metric("Đơn hoàn thành", totals["count"])
+    c.metric("Số món", totals["qty"])
+    if not totals["count"]:
+        st.info("Chưa có đơn hoàn thành trong kỳ này. Kiểm tra trạng thái ở tab Đơn hàng hoặc chọn kỳ khác.")
+        return
+    st.caption(f'Bình quân mỗi đơn {format_vnd(totals["net"]/totals["count"])} · Ưu đãi {format_vnd(totals["discount"])} · Phí giao hàng {format_vnd(totals["shipping"])}')
+    st.markdown("#### Doanh thu từng ngày")
+    if len(days) > 1:
+        st.bar_chart([{"Ngày":d.isoformat(), "Doanh thu (₫)":v["net"]} for d,v in days.items()],
+                     x="Ngày", y="Doanh thu (₫)", color="#087E75", height=240)
+    st.dataframe([{"Ngày":d.strftime("%d/%m/%Y"), "Doanh thu":format_vnd(v["net"]),
+                   "Đơn":v["count"], "Số món":v["qty"], "Ưu đãi":format_vnd(v["discount"]),
+                   "Phí giao hàng":format_vnd(v["shipping"])} for d,v in reversed(days.items())],
+                 hide_index=True, use_container_width=True, height=min(360, 40+35*len(days)))
+    st.markdown("#### Món bán chạy")
+    st.caption("Xếp theo số lượng, gồm cả món tặng. Các size và topping của cùng một món được gộp lại. Giá trị từng món tính trước ưu đãi của đơn.")
+    if ranked:
+        bars = []
+        for r in ranked[:5]:
+            width = 100*r["qty"]/ranked[0]["qty"]
+            bars.append(f'<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:1em"><b>{escape(r["name"])}</b><span>{r["qty"]}</span></div>'
+                        f'<div style="margin-top:5px;background:#e0eee9;border-radius:8px"><div style="background:#087e75;height:9px;border-radius:8px;width:{width:.3f}%"></div></div></div>')
+        st.html("".join(bars))
+        st.dataframe([{"Hạng":i, "Tên món":r["name"], "Số lượng":r["qty"],
+                       "Tỷ trọng":f'{100*r["qty"]/totals["qty"]:.1f}%', "Số đơn":r["count"],
+                       "Trước ưu đãi":format_vnd(r["gross"])} for i,r in enumerate(ranked,1)],
+                     hide_index=True, use_container_width=True)
+
+
 def admin_page():
     logo = BytesIO()
     load_logo().save(logo, format="PNG")
@@ -2149,17 +2240,19 @@ def admin_page():
     orders = admin_invoices()
     with st.container(key="mint_connection"):
         storage_check()
-    tab_orders, tab_menu, tab_settings = st.tabs(
-        ["Đơn hàng", "Thực đơn", "Cài đặt"]
+    tab_orders, tab_menu, tab_settings, tab_sales = st.tabs(
+        ["Đơn hàng", "Thực đơn", "Cài đặt", "Doanh thu"]
     )
+    with tab_sales:
+        render_sales(orders)
 
     # TAB 1: QUẢN LÝ ĐƠN HÀNG & DOANH THU
     with tab_orders:
         st.button("Làm mới đơn hàng", key="reload_orders")
         if not orders:
             st.info("Chưa có đơn hàng.")
-        total_rev = sum(o["total"] for o in orders if o["status"]=="Hoàn thành")
-        total_disc = sum(o["discount"] for o in orders)
+        total_rev = sum(o["subtotal"] - o["discount"] for o in orders if o["status"]=="Hoàn thành")
+        total_disc = sum(o["discount"] for o in orders if o["status"]=="Hoàn thành")
 
         m1, m2, m3 = st.columns(3)
         m1.metric("Doanh thu đơn hoàn thành", format_vnd(total_rev))
