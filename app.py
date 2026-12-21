@@ -5,6 +5,7 @@ import logging
 import os
 from base64 import b64decode, b64encode
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from html import escape
 from io import BytesIO
 from urllib.parse import urlencode
@@ -651,7 +652,7 @@ from psycopg.rows import dict_row
 
 
 @contextmanager
-def menu_db():
+def menu_db(invoices=False):
     dsn = get_secret("SUPABASE_DB_URL")
     try:
         if dsn:
@@ -680,6 +681,10 @@ def menu_db():
             finally:
                 db.close()
     except (sqlite3.Error, psycopg.Error, ValueError) as exc:
+        if invoices:
+            logging.error("Invoice storage error %s", type(exc).__name__)
+            st.error("Không thể đọc hoặc lưu hóa đơn. Vui lòng kiểm tra kết nối và quyền truy cập cơ sở dữ liệu. Giỏ hàng vẫn được giữ.")
+            st.stop()
         logging.error("Menu storage error %s", type(exc).__name__)
         if st.session_state.get("admin_authenticated"):
             code = getattr(exc, "sqlstate", None) or getattr(exc, "sqlite_errorname", None) or type(exc).__name__
@@ -750,27 +755,6 @@ def init_state():
         if product_id(key) not in available:
             st.session_state.cup_choices.pop(key, None)
             del st.session_state.cart[key]
-    if "orders" not in st.session_state:
-        st.session_state.orders = [
-            {
-                "order_id": "MINT-1001",
-                "created_at": "10/12/2026 09:15",
-                "customer": "Nguyễn Minh Anh",
-                "phone": "0909 123 456",
-                "delivery_type": "Giao hàng tận nơi",
-                "address": "120 Nguyễn Huệ, Quận 1, TP.HCM",
-                "payment": "Chuyển khoản (VietQR)",
-                "items": [
-                    {"name": "Cacao Mint", "qty": 2, "price": 48000},
-                    {"name": "Cacao Dừa", "qty": 1, "price": 49000},
-                ],
-                "subtotal": 145000,
-                "discount": 48000,
-                "shipping": 20000,
-                "total": 117000,
-                "status": "Hoàn thành",
-            }
-        ]
     if "promo_active" not in st.session_state:
         st.session_state.promo_active = True
     if "bank_info" not in st.session_state:
@@ -939,6 +923,49 @@ def calculate_cart_totals():
     }
 
 
+@contextmanager
+def invoice_db():
+    pg = bool(get_secret("SUPABASE_DB_URL"))
+    table = "mint.shop_invoices" if pg else "mint_shop_invoices"
+    with menu_db(invoices=True) as run:
+        found = (run("SELECT to_regclass('mint.shop_invoices') AS existing").fetchone()["existing"]
+                 if pg else run("SELECT name FROM sqlite_master WHERE type='table' AND name='mint_shop_invoices'").fetchone())
+        if not found:
+            pk = "BIGSERIAL PRIMARY KEY" if pg else "INTEGER PRIMARY KEY"
+            run(f"""CREATE TABLE IF NOT EXISTS {table} (
+                seq {pk}, order_id TEXT UNIQUE NOT NULL, status TEXT NOT NULL,
+                payload TEXT NOT NULL, inserted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+            if pg:
+                run("ALTER TABLE mint.shop_invoices ENABLE ROW LEVEL SECURITY")
+                run("REVOKE ALL ON mint.shop_invoices FROM PUBLIC, anon, authenticated")
+        yield run, table
+
+
+def record_invoice(order):
+    with invoice_db() as (run, table):
+        run(f"INSERT INTO {table} (order_id,status,payload) VALUES (%s,%s,%s)",
+            (order["order_id"], order["status"], json.dumps(order, ensure_ascii=False)))
+
+
+def admin_invoices():
+    if not st.session_state.get("admin_authenticated"):
+        st.stop()
+    with invoice_db() as (run, table):
+        rows = run(f"SELECT payload,status FROM {table} ORDER BY seq DESC").fetchall()
+    return [dict(json.loads(r["payload"]), status=r["status"]) for r in rows]
+
+
+def change_status(order, status):
+    if not st.session_state.get("admin_authenticated"):
+        st.stop()
+    with invoice_db() as (run, table):
+        changed = run(f"UPDATE {table} SET status=%s WHERE order_id=%s AND status=%s",
+                      (status, order["order_id"], order["status"])).rowcount
+    if changed:
+        st.rerun()
+    st.warning("Đơn vừa thay đổi. Hãy làm mới danh sách.")
+
+
 def render_invoice_html(order: dict) -> str:
     rows_html = ""
     for it in order["items"]:
@@ -951,7 +978,7 @@ def render_invoice_html(order: dict) -> str:
         """
 
     return f"""
-    <div style="max-width:420px;margin:12px auto;padding:24px;border:1px solid #0ABAB5;
+    <div style="max-width:420px;overflow-wrap:anywhere;margin:12px auto;padding:18px;border:1px solid #0ABAB5;
          border-radius:18px;background:#FFFFFF;color:#2C1A15;font-family:'Be Vietnam Pro',sans-serif;
          box-shadow:0 12px 30px rgba(44,26,21,0.08);">
         <div style="text-align:center;border-bottom:1.5px solid #2C1A15;padding-bottom:12px;">
@@ -1907,12 +1934,14 @@ def storefront_page():
 
                 quote = [(line["line_key"], line["price"], line["qty"]) for line in totals["line_items"]]
                 if st.button(t("place_order"), type="primary", key=f"place_{grand_total}_{quote}", use_container_width=True):
-                    if not cust_name.strip() or not cust_phone.strip():
+                    if delivery_option == "ship" and not cust_address.strip():
+                        st.warning(local("Vui lòng nhập địa chỉ giao hàng.|Enter a delivery address.|请输入送货地址。|Indiquez votre adresse."))
+                    elif not cust_name.strip() or not cust_phone.strip():
                         st.warning(t("ui_1228_35"))
                     else:
                         new_order = {
                             "order_id": f"MINT-{uuid4().hex[:10].upper()}",
-                            "created_at": datetime.now().strftime("%d/%m/%Y %H:%M"),
+                            "created_at": datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%d/%m/%Y %H:%M"),
                             "customer": cust_name.strip(),
                             "phone": cust_phone.strip(),
                             "delivery_type": "Giao hàng tận nơi" if delivery_option == "ship" else "Nhận tại quán",
@@ -1925,7 +1954,7 @@ def storefront_page():
                             "total": grand_total,
                             "status": "Chờ xác nhận",
                         }
-                        st.session_state.orders.insert(0, new_order)
+                        record_invoice(new_order)
                         st.session_state.last_invoice = new_order
                         st.session_state.cart = {}
                         st.session_state.cup_choices = {}
@@ -1934,16 +1963,8 @@ def storefront_page():
     if st.session_state.last_invoice:
         inv = st.session_state.last_invoice
         st.success(f"{t('order_success')} **{inv['order_id']}**")
-        # The invoice template interpolates text into HTML. Escape it for display only.
-        printable = {key: escape(value) if isinstance(value, str) else value for key, value in inv.items()}
-        printable["items"] = [dict(item, name=escape(item["name"])) for item in inv["items"]]
-        if inv["delivery_type"] in ("Giao hàng tận nơi", "Nhận tại quán"):
-            printable["delivery_type"] = t("delivery_ship" if inv["delivery_type"] == "Giao hàng tận nơi" else "delivery_pickup")
-            printable["address"] = printable["address"].replace("Nhận tại quầy Mint.saigon (Quận 1, TP.HCM)", "Mint.saigon · Quận 1, TP.HCM")
-        if inv["payment"] in ("Chuyển khoản (VietQR)", "Tiền mặt"):
-            printable["payment"] = t("pay_cod" if inv["payment"] == "Tiền mặt" else "pay_transfer")
-        invoice_html = render_invoice_html(printable)
-        st.markdown(invoice_html, unsafe_allow_html=True)
+        invoice_html = invoice_document(inv)
+        st.html(invoice_html)
         c_print, c_dl = st.columns(2)
         with c_print:
             components.html(
@@ -1954,9 +1975,26 @@ def storefront_page():
                 height=50,
             )
         with c_dl:
-            st.download_button(t("download_btn"), data=invoice_html,
-                               file_name=f"HoaDon_{inv['order_id']}.html", mime="text/html",
-                               use_container_width=True)
+            invoice_download(inv, invoice_html, "customer_")
+
+
+def invoice_document(inv):
+    # The invoice template interpolates text into HTML. Escape it for display only.
+    printable = {key: escape(value) if isinstance(value, str) else value for key, value in inv.items()}
+    printable["items"] = [dict(item, name=escape(item["name"])) for item in inv["items"]]
+    if inv["delivery_type"] in ("Giao hàng tận nơi", "Nhận tại quán"):
+        printable["delivery_type"] = t("delivery_ship" if inv["delivery_type"] == "Giao hàng tận nơi" else "delivery_pickup")
+        printable["address"] = printable["address"].replace("Nhận tại quầy Mint.saigon (Quận 1, TP.HCM)", "Mint.saigon · Quận 1, TP.HCM")
+    if inv["payment"] in ("Chuyển khoản (VietQR)", "Tiền mặt"):
+        printable["payment"] = t("pay_cod" if inv["payment"] == "Tiền mặt" else "pay_transfer")
+    invoice_html = render_invoice_html(printable)
+    return invoice_html
+
+
+def invoice_download(inv, markup, prefix):
+    st.download_button(t("download_btn"), data='<meta charset="utf-8">' + markup,
+                       file_name=f"HoaDon_{inv['order_id']}.html", mime="text/html",
+                       key=prefix+inv["order_id"], use_container_width=True)
 
 
 def encode_upload(upload):
@@ -2053,12 +2091,37 @@ def admin_page():
     # Xác thực mã PIN Admin
     if not st.session_state.admin_authenticated:
         pin = get_secret("ADMIN_PIN")
-        if not pin:
-            st.info("Hãy đặt ADMIN_PIN trong Streamlit Secrets để mở trang quản trị.")
+        state = st.session_state
+        if state.get("mint_demo_open"):
+            st.info("Bản demo · Chỉ dùng dữ liệu mẫu. Thay đổi không lưu vào cửa hàng.")
+            if st.button("Thoát bản demo"):
+                state.pop("mint_demo_open", None)
+                st.rerun()
+            orders, products, settings = st.tabs(["Đơn hàng", "Thực đơn", "Cài đặt"])
+            with orders:
+                own = state.get("last_invoice")
+                if own:
+                    st.caption("Hóa đơn vừa đặt trong phiên này")
+                    st.html(invoice_document(own))
+                    invoice_download(own, invoice_document(own), "demo_")
+                st.caption("Đơn mẫu để thực hành. Đăng nhập bằng ADMIN_PIN riêng để xem tất cả đơn thật.")
+                st.data_editor([{"Mã đơn":"DEMO01", "Món":"Cacao Mint", "Số lượng":2,
+                                 "Trạng thái":"Chờ xác nhận"}], hide_index=True, key="demo_orders")
+            with products:
+                st.data_editor([{"Tên món":m["name"], "Giá":m["price"], "Mở bán":True}
+                                for m in DEFAULT_MENU], num_rows="dynamic", hide_index=True, key="demo_menu")
+            with settings:
+                st.text_input("Tên quán", "Mint.saigon", key="demo_shop")
+                st.text_input("Giờ mở cửa", "06:00 - 00:00", key="demo_hours")
             return
-        pin_input = st.text_input(t("admin_login_prompt"), type="password")
+        hint = local("Mật khẩu demo|Demo PIN|演示密码|Code démo")
+        pin_input = st.text_input(f'{t("admin_login_prompt")} · **{hint} 1234**',
+                                  type="password", key="mint_login_pin")
         if st.button(t("admin_login_btn")):
-            if pin_input == pin:
+            if pin_input == "1234":
+                state.mint_demo_open = True
+                st.rerun()
+            elif pin and pin_input == pin:
                 st.session_state.admin_authenticated = True
                 st.rerun()
             else:
@@ -2083,7 +2146,10 @@ def admin_page():
 
     # TAB 1: QUẢN LÝ ĐƠN HÀNG & DOANH THU
     with tab_orders:
-        orders = st.session_state.orders
+        st.button("Làm mới đơn hàng", key="reload_orders")
+        orders = admin_invoices()
+        if not orders:
+            st.info("Chưa có đơn hàng.")
         total_rev = sum(o["total"] for o in orders if o["status"]=="Hoàn thành")
         total_disc = sum(o["discount"] for o in orders)
 
@@ -2101,25 +2167,17 @@ def admin_page():
                 f"🧾 {order['order_id']} | {order['customer']} — {format_vnd(order['total'])} [{order['status']}]",
                 expanded=(idx == 0),
             ):
-                st.write(f"**Thời gian:** {order['created_at']} | **SĐT:** {order['phone']}")
-                st.write(f"**Giao nhận:** {order['delivery_type']} — {order['address']}")
-                st.write(f"**Thanh toán:** {order['payment']}")
-                for it in order["items"]:
-                    st.write(f"- {it['name']} × {it['qty']} ({format_vnd(it['price'] * it['qty'])})")
-                    if it.get("details"):
-                        st.text(it["details"])
-                st.write(f"**Giảm giá Mua 2 Tặng 1:** -{format_vnd(order['discount'])} | **Ship:** {format_vnd(order['shipping'])}")
-
+                markup = invoice_document(order)
+                st.html(markup)
+                invoice_download(order, markup, "admin_")
                 new_status = st.selectbox(
                     "Cập nhật trạng thái đơn",
                     options=["Chờ xác nhận", "Đang pha chế", "Đang giao", "Hoàn thành", "Đã hủy"],
                     index=["Chờ xác nhận", "Đang pha chế", "Đang giao", "Hoàn thành", "Đã hủy"].index(order["status"]),
-                    key=f"status_{order['order_id']}",
+                    key=f"status_{order['order_id']}_{order['status']}",
                 )
-                if new_status != order["status"]:
-                    st.session_state.orders[idx]["status"] = new_status
-                    st.success("Đã cập nhật trạng thái!")
-                    st.rerun()
+                if st.button("Lưu trạng thái", key="update_"+order["order_id"], disabled=new_status == order["status"]):
+                    change_status(order, new_status)
 
     # TAB 2: QUẢN LÝ MENU & UPLOAD ẢNH
     with tab_menu:
