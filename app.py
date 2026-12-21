@@ -1,4 +1,4 @@
-"""MINT-V2.3 | Mint.saigon | Artisan Cacao. Start with streamlit run app.py."""
+"""MINT-V2.4 | Mint.saigon | Artisan Cacao. Start with streamlit run app.py."""
 import base64
 import json
 import logging
@@ -73,6 +73,81 @@ TRANSLATIONS = {
         "admin_login_prompt": "Nhập mã PIN quản trị viên",
         "admin_login_btn": "Mở bảng điều khiển",
         "admin_wrong_pin": "Mã PIN chưa chính xác.",
+        "ui_1874_12": "Hỏi Mint AI",
+        "ui_1811_23": "Chưa nhận được phản hồi. Bạn thử lại sau nhé.",
+        "ui_1807_27": "Mint đang bận, bạn thử lại sau nhé.",
+        "ui_1800_28": "Mint đang trả lời…",
+        "ui_1791_14": "Xóa cuộc trò chuyện",
+        "ui_1789_31": "Hỏi Mint…",
+        "ui_1781_21": "Bạn thích cacao đậm, ít ngọt hay béo vị sữa?",
+        "ui_1777_15": "Hỏi về món, ưu đãi hoặc giao hàng. Tin nhắn được gửi đến Gemini.",
+        "ui_1773_16": "Trợ lý AI chưa được kích hoạt.",
+        "ui_1730_15": "Vietnamese",
+        "ui_1684_78": "Đầu trang",
+        "ui_1677_44": "LIÊN HỆ",
+        "ui_1671_42": "Liên hệ",
+        "ui_1629_30": "← Chọn món tại Mint",
+        "ui_1626_53": "Ý tưởng hình thành",
+        "ui_1624_19": "Liên hệ",
+        "ui_1622_30": "← Về cửa hàng",
+        "ui_1605_44": "Nội thành TP.HCM · Miễn phí từ 150.000₫ sau ưu đãi",
+        "ui_1605_8": "Giao hàng",
+        "ui_1604_12": "Mạng xã hội",
+        "ui_1602_12": "Mạng xã hội",
+        "ui_1599_8": "Điện thoại",
+        "ui_1598_9": "Giờ mở cửa",
+        "ui_1596_13": "Địa chỉ",
+        "ui_1592_13": " · Thông tin mẫu",
+        "ui_1359_14": "Quản trị cửa hàng",
+        "ui_1228_35": "Vui lòng nhập tên và số điện thoại trước khi đặt hàng!",
+        "ui_1211_64": "ly",
+        "ui_1201_29": "Thanh toán",
+        "ui_1184_29": "Thông tin nhận hàng",
+        "ui_1162_52": "Chọn món",
+        "ui_1147_16": "Thử từ khóa khác hoặc chọn Tất cả.",
+        "ui_1144_72": "món",
+        "ui_1143_10": "Giỏ hàng",
+        "ui_1128_31": "Nhóm món",
+        "ui_1125_13": "Tìm theo tên món hoặc nguyên liệu",
+        "ui_1123_20": "Món khác",
+        "ui_1122_71": "Kem & bánh",
+        "ui_1122_19": "Đậm vị cacao",
+        "ui_1121_61": "Đặc trưng",
+        "ui_1121_18": "Tất cả",
+        "ui_1115_66": "Ưu đãi",
+        "ui_1114_16": "Mua 2 tặng 1",
+        "ui_998_41": "Lưu giá",
+        "ui_994_17": "Giá mới (₫) · ",
+        "ui_991_21": "Sửa giá",
+        "ui_978_16": "Giá chưa thay đổi.",
+        "ui_975_19": "Giá không hợp lệ.",
+        "ui_924_33": "Chọn món",
+        "ui_923_4": "Giữa một ngày Sài Gòn bận rộn, Mint dành cho bạn một khoảng nghỉ bên ly cacao pha tay. Thử vị bạc hà mát dịu, dừa nướng giòn thơm hoặc một lớp kem mascarpone phủ bột cacao.",
+        "ui_922_9": "Chậm một chút<br>cùng Mint.",
+        "ui_921_38": "Về Mint",
+        "ui_919_56": "Một chút bạc hà mát lạnh, một ngụm cacao đậm đà.",
+        "ui_918_51": "Xem thực đơn",
+        "ui_911_37": "TRANG CHỦ",
+        "ui_905_75": "GIỎ",
+        "ui_905_27": "ĐẶT MÓN",
+        "ui_326_19": "Menu vừa thay đổi. Vui lòng kiểm tra lại giỏ hàng trước khi đặt.",
+        "ui_316_19": "Thông tin món đã thay đổi. Vui lòng kiểm tra lại.",
+        "ui_314_20": "Đã lưu ",
+        "ui_312_19": "Đã ẩn món.",
+        "receipt_0": "Mã đơn",
+        "receipt_1": "Thời gian",
+        "receipt_2": "Khách hàng",
+        "receipt_3": "Nhận hàng",
+        "receipt_4": "Địa chỉ",
+        "receipt_5": "Thanh toán",
+        "receipt_6": "Món",
+        "receipt_7": "SL",
+        "receipt_8": "Thành tiền",
+        "receipt_9": "Tạm tính",
+        "receipt_10": "Ưu đãi Mua 2 Tặng 1",
+        "receipt_11": "Phí giao hàng",
+        "receipt_12": "TỔNG CỘNG",
+        "receipt_13": "Cảm ơn bạn đã đồng hành cùng"
     },
     "en": {
         "nav_store": "Mint.saigon Storefront",
@@ -117,7 +192,320 @@ TRANSLATIONS = {
         "admin_login_prompt": "Enter Admin PIN",
         "admin_login_btn": "Unlock Dashboard",
         "admin_wrong_pin": "Incorrect PIN.",
+        "ui_1874_12": "Ask Mint AI",
+        "ui_1811_23": "No reply received. Please try again later.",
+        "ui_1807_27": "Mint is busy. Please try again later.",
+        "ui_1800_28": "Mint is replying…",
+        "ui_1791_14": "Clear chat",
+        "ui_1789_31": "Ask Mint…",
+        "ui_1781_21": "Do you prefer bold cacao, less sweetness or a creamy drink?",
+        "ui_1777_15": "Ask about drinks, offers or delivery. Messages are sent to Gemini.",
+        "ui_1773_16": "The AI assistant is not configured yet.",
+        "ui_1730_15": "English",
+        "ui_1684_78": "Back to top",
+        "ui_1677_44": "CONTACT",
+        "ui_1671_42": "Contact",
+        "ui_1629_30": "← Order at Mint",
+        "ui_1626_53": "Our story",
+        "ui_1624_19": "Contact",
+        "ui_1622_30": "← Back to shop",
+        "ui_1605_44": "HCMC · Free from 150,000₫ after discounts",
+        "ui_1605_8": "Delivery",
+        "ui_1604_12": "Social",
+        "ui_1602_12": "Social",
+        "ui_1599_8": "Phone",
+        "ui_1598_9": "Opening hours",
+        "ui_1596_13": "Address",
+        "ui_1592_13": " · Example",
+        "ui_1359_14": "Store management",
+        "ui_1228_35": "Please enter your name and phone number.",
+        "ui_1211_64": "cups",
+        "ui_1201_29": "Payment",
+        "ui_1184_29": "Delivery details",
+        "ui_1162_52": "Browse drinks",
+        "ui_1147_16": "Try a different search or select All drinks.",
+        "ui_1144_72": "drinks",
+        "ui_1143_10": "Bag",
+        "ui_1128_31": "Category",
+        "ui_1125_13": "Search drinks or ingredients",
+        "ui_1123_20": "Other",
+        "ui_1122_71": "Cream & biscuits",
+        "ui_1122_19": "Rich cacao",
+        "ui_1121_61": "Signature",
+        "ui_1121_18": "All drinks",
+        "ui_1115_66": "Special offer",
+        "ui_1114_16": "Buy 2, get 1 free",
+        "ui_998_41": "Save price",
+        "ui_994_17": "New price (₫) · ",
+        "ui_991_21": "Edit price",
+        "ui_978_16": "Price unchanged.",
+        "ui_975_19": "Invalid price.",
+        "ui_924_33": "Choose a drink",
+        "ui_923_4": "Take a break from the bustle of Saigon with a hand-mixed cacao. Try fresh mint, toasted coconut, or mascarpone cream dusted with cocoa.",
+        "ui_922_9": "Slow down<br>with Mint.",
+        "ui_921_38": "About Mint",
+        "ui_919_56": "A little fresh mint, a rich sip of cacao.",
+        "ui_918_51": "View menu",
+        "ui_911_37": "HOME",
+        "ui_905_75": "BAG",
+        "ui_905_27": "ORDER",
+        "ui_326_19": "The menu changed. Please review your cart.",
+        "ui_316_19": "Product details changed. Please check again.",
+        "ui_314_20": "Saved ",
+        "ui_312_19": "Product removed.",
+        "receipt_0": "Order",
+        "receipt_1": "Date",
+        "receipt_2": "Customer",
+        "receipt_3": "Delivery",
+        "receipt_4": "Address",
+        "receipt_5": "Payment",
+        "receipt_6": "Drink",
+        "receipt_7": "Qty",
+        "receipt_8": "Amount",
+        "receipt_9": "Subtotal",
+        "receipt_10": "Buy 2 get 1",
+        "receipt_11": "Shipping",
+        "receipt_12": "TOTAL",
+        "receipt_13": "Thank you for choosing"
     },
+    "zh": {
+        "nav_store": "Mint.saigon 门店",
+        "nav_admin": "管理后台",
+        "lang_label": "语言",
+        "banner_badge": "Mint.saigon 特惠",
+        "banner_title": "买二送一",
+        "banner_sub": "每三杯赠送一杯价格最低的饮品，胡志明市内配送。",
+        "menu_heading": "可可菜单",
+        "menu_sub": "每日手工调制",
+        "filter_all": "全部饮品",
+        "filter_sig": "招牌饮品",
+        "filter_rich": "浓郁可可",
+        "filter_cream": "奶油与饼干",
+        "add_to_cart": "加入购物车",
+        "out_of_stock": "暂时售罄",
+        "cart_heading": "购物车与结账",
+        "cart_empty_title": "购物车还是空的",
+        "cart_empty_sub": "请选择饮品",
+        "promo_applied": "已享受买二送一优惠",
+        "free_cups": "赠送杯数",
+        "delivery_method": "取餐方式",
+        "delivery_ship": "送货上门（胡志明市）",
+        "delivery_pickup": "到店自取",
+        "cust_name": "姓名",
+        "cust_phone": "电话号码",
+        "cust_address": "配送地址",
+        "cust_note": "备注（少糖、少冰等）",
+        "payment_method": "支付方式",
+        "pay_transfer": "银行转账（VietQR）",
+        "pay_cod": "收货时付现金",
+        "subtotal": "小计",
+        "discount": "买二送一",
+        "shipping_fee": "运费（满150.000₫免运费）",
+        "total": "应付总额",
+        "place_order": "确认订单并生成发票",
+        "order_success": "下单成功！订单号",
+        "print_btn": "打印发票",
+        "download_btn": "下载发票 (.html)",
+        "qr_guide": "扫描 VietQR 付款",
+        "admin_title": "门店管理",
+        "admin_login_prompt": "管理员密码",
+        "admin_login_btn": "登录",
+        "admin_wrong_pin": "密码错误",
+        "ui_1874_12": "咨询 Mint AI",
+        "ui_1811_23": "暂无回复，请稍后重试。",
+        "ui_1807_27": "Mint 正忙，请稍后重试。",
+        "ui_1800_28": "Mint 正在回复…",
+        "ui_1791_14": "清空对话",
+        "ui_1789_31": "问问 Mint…",
+        "ui_1781_21": "你喜欢浓郁、少甜还是奶香可可？",
+        "ui_1777_15": "可咨询饮品、优惠和配送。消息将发送至 Gemini。",
+        "ui_1773_16": "AI 助手尚未启用。",
+        "ui_1730_15": "Simplified Chinese",
+        "ui_1684_78": "返回顶部",
+        "ui_1677_44": "联系我们",
+        "ui_1671_42": "联系我们",
+        "ui_1629_30": "← 返回点单",
+        "ui_1626_53": "品牌故事",
+        "ui_1624_19": "联系我们",
+        "ui_1622_30": "← 返回商店",
+        "ui_1605_44": "胡志明市内 · 折后满150.000₫免运费",
+        "ui_1605_8": "配送",
+        "ui_1604_12": "社交平台",
+        "ui_1602_12": "社交平台",
+        "ui_1599_8": "电话",
+        "ui_1598_9": "营业时间",
+        "ui_1596_13": "地址",
+        "ui_1592_13": " · 示例",
+        "ui_1359_14": "门店管理",
+        "ui_1228_35": "请填写姓名和电话号码。",
+        "ui_1211_64": "杯",
+        "ui_1201_29": "付款",
+        "ui_1184_29": "取餐信息",
+        "ui_1162_52": "查看饮品",
+        "ui_1147_16": "请尝试其他关键词或选择全部饮品。",
+        "ui_1144_72": "款饮品",
+        "ui_1143_10": "购物车",
+        "ui_1128_31": "分类",
+        "ui_1125_13": "搜索饮品或配料",
+        "ui_1123_20": "其他",
+        "ui_1122_71": "奶油与饼干",
+        "ui_1122_19": "浓郁可可",
+        "ui_1121_61": "招牌饮品",
+        "ui_1121_18": "全部饮品",
+        "ui_1115_66": "特别优惠",
+        "ui_1114_16": "买二送一",
+        "ui_998_41": "保存价格",
+        "ui_994_17": "新价格 (₫) · ",
+        "ui_991_21": "修改价格",
+        "ui_978_16": "价格未变。",
+        "ui_975_19": "价格无效。",
+        "ui_924_33": "挑选饮品",
+        "ui_923_4": "在忙碌的西贡，停下来喝一杯手工可可。试试清新的薄荷、香脆的烤椰片，或撒上可可粉的马斯卡彭奶油。",
+        "ui_922_9": "和 Mint 一起<br>慢下来。",
+        "ui_921_38": "关于 Mint",
+        "ui_919_56": "一丝薄荷清凉，一口浓郁可可。",
+        "ui_918_51": "查看菜单",
+        "ui_911_37": "首页",
+        "ui_905_75": "购物车",
+        "ui_905_27": "点单",
+        "ui_326_19": "菜单已更改，请检查购物车。",
+        "ui_316_19": "商品信息已变更，请检查。",
+        "ui_314_20": "已保存 ",
+        "ui_312_19": "已移除商品。",
+        "receipt_0": "订单号",
+        "receipt_1": "时间",
+        "receipt_2": "顾客",
+        "receipt_3": "取餐",
+        "receipt_4": "地址",
+        "receipt_5": "付款",
+        "receipt_6": "饮品",
+        "receipt_7": "数量",
+        "receipt_8": "金额",
+        "receipt_9": "小计",
+        "receipt_10": "买二送一",
+        "receipt_11": "运费",
+        "receipt_12": "总额",
+        "receipt_13": "感谢您选择"
+    },
+    "fr": {
+        "nav_store": "Boutique Mint.saigon",
+        "nav_admin": "Administration",
+        "lang_label": "Langue",
+        "banner_badge": "Offre Mint.saigon",
+        "banner_title": "Deux achetées, une offerte",
+        "banner_sub": "Pour trois boissons, la moins chère est offerte. Livraison à Hô Chi Minh-Ville.",
+        "menu_heading": "Nos cacaos",
+        "menu_sub": "Préparés à la main chaque jour",
+        "filter_all": "Toutes les boissons",
+        "filter_sig": "Signatures",
+        "filter_rich": "Cacao intense",
+        "filter_cream": "Crème et biscuits",
+        "add_to_cart": "Ajouter au panier",
+        "out_of_stock": "Épuisé",
+        "cart_heading": "Panier et paiement",
+        "cart_empty_title": "Votre panier est vide",
+        "cart_empty_sub": "Choisissez une boisson",
+        "promo_applied": "Offre appliquée",
+        "free_cups": "Boissons offertes",
+        "delivery_method": "Mode de retrait",
+        "delivery_ship": "Livraison à Hô Chi Minh-Ville",
+        "delivery_pickup": "Retrait chez Mint.saigon",
+        "cust_name": "Nom complet",
+        "cust_phone": "Téléphone",
+        "cust_address": "Adresse de livraison",
+        "cust_note": "Instructions (sucre, glaçons…)",
+        "payment_method": "Mode de paiement",
+        "pay_transfer": "Virement bancaire (VietQR)",
+        "pay_cod": "Espèces à la réception",
+        "subtotal": "Sous-total",
+        "discount": "Remise de l’offre",
+        "shipping_fee": "Livraison offerte dès 150.000₫",
+        "total": "Total à payer",
+        "place_order": "Confirmer et générer la facture",
+        "order_success": "Commande confirmée, numéro",
+        "print_btn": "Imprimer la facture",
+        "download_btn": "Télécharger la facture (.html)",
+        "qr_guide": "Scannez le code VietQR pour payer",
+        "admin_title": "Gestion de la boutique",
+        "admin_login_prompt": "Code administrateur",
+        "admin_login_btn": "Se connecter",
+        "admin_wrong_pin": "Code incorrect",
+        "ui_1874_12": "Demander à Mint IA",
+        "ui_1811_23": "Pas de réponse. Veuillez réessayer.",
+        "ui_1807_27": "Mint est occupé. Réessayez plus tard.",
+        "ui_1800_28": "Mint vous répond…",
+        "ui_1791_14": "Effacer la conversation",
+        "ui_1789_31": "Demander à Mint…",
+        "ui_1781_21": "Préférez-vous un cacao intense, peu sucré ou crémeux ?",
+        "ui_1777_15": "Posez vos questions sur le menu, les offres ou la livraison. Les messages sont transmis à Gemini.",
+        "ui_1773_16": "L’assistant IA n’est pas encore activé.",
+        "ui_1730_15": "French",
+        "ui_1684_78": "Haut de page",
+        "ui_1677_44": "CONTACT",
+        "ui_1671_42": "Contact",
+        "ui_1629_30": "← Commander chez Mint",
+        "ui_1626_53": "Notre histoire",
+        "ui_1624_19": "Contact",
+        "ui_1622_30": "← Retour à la boutique",
+        "ui_1605_44": "Hô Chi Minh-Ville · Livraison offerte dès 150.000₫ après remise",
+        "ui_1605_8": "Livraison",
+        "ui_1604_12": "Réseaux sociaux",
+        "ui_1602_12": "Réseaux sociaux",
+        "ui_1599_8": "Téléphone",
+        "ui_1598_9": "Horaires",
+        "ui_1596_13": "Adresse",
+        "ui_1592_13": " · Exemple",
+        "ui_1359_14": "Gestion de la boutique",
+        "ui_1228_35": "Veuillez saisir votre nom et votre numéro de téléphone.",
+        "ui_1211_64": "boissons",
+        "ui_1201_29": "Paiement",
+        "ui_1184_29": "Coordonnées",
+        "ui_1162_52": "Voir les boissons",
+        "ui_1147_16": "Essayez un autre mot ou sélectionnez toutes les boissons.",
+        "ui_1144_72": "boissons",
+        "ui_1143_10": "Panier",
+        "ui_1128_31": "Catégorie",
+        "ui_1125_13": "Rechercher une boisson ou un ingrédient",
+        "ui_1123_20": "Autres",
+        "ui_1122_71": "Crème et biscuits",
+        "ui_1122_19": "Cacao intense",
+        "ui_1121_61": "Signatures",
+        "ui_1121_18": "Toutes les boissons",
+        "ui_1115_66": "Offre spéciale",
+        "ui_1114_16": "Deux achetées, une offerte",
+        "ui_998_41": "Enregistrer",
+        "ui_994_17": "Nouveau prix (₫) · ",
+        "ui_991_21": "Modifier le prix",
+        "ui_978_16": "Prix inchangé.",
+        "ui_975_19": "Prix invalide.",
+        "ui_924_33": "Choisir une boisson",
+        "ui_923_4": "Au cœur de Saïgon, savourez un cacao préparé à la main. Essayez la menthe fraîche, la noix de coco grillée ou la crème de mascarpone saupoudrée de cacao.",
+        "ui_922_9": "Faites une pause<br>avec Mint.",
+        "ui_921_38": "À propos de Mint",
+        "ui_919_56": "Une touche de menthe fraîche, une gorgée de cacao intense.",
+        "ui_918_51": "Voir le menu",
+        "ui_911_37": "ACCUEIL",
+        "ui_905_75": "PANIER",
+        "ui_905_27": "COMMANDER",
+        "ui_326_19": "Le menu a changé. Vérifiez votre panier.",
+        "ui_316_19": "Produit modifié. Veuillez vérifier.",
+        "ui_314_20": "Enregistré · ",
+        "ui_312_19": "Produit retiré.",
+        "receipt_0": "Commande",
+        "receipt_1": "Date",
+        "receipt_2": "Client",
+        "receipt_3": "Retrait",
+        "receipt_4": "Adresse",
+        "receipt_5": "Paiement",
+        "receipt_6": "Boisson",
+        "receipt_7": "Qté",
+        "receipt_8": "Montant",
+        "receipt_9": "Sous-total",
+        "receipt_10": "Remise",
+        "receipt_11": "Livraison",
+        "receipt_12": "TOTAL",
+        "receipt_13": "Merci d’avoir choisi"
+    }
 }
 
 DEFAULT_MENU = [
@@ -309,11 +697,11 @@ def show_saved_price():
     row = next((p for p in st.session_state.menu if p["id"] == product_id), None)
     vi = st.session_state.lang == "vi"
     if expected is None and row is None:
-        st.success("Đã ẩn món." if vi else "Product removed.")
+        st.success(t("ui_312_19"))
     elif row and row["price"] == expected and all(row[k] == v for k, v in fields.items()):
-        st.success(("Đã lưu " if vi else "Saved ") + row["name"] + " · " + format_vnd(expected))
+        st.success((t("ui_314_20")) + row["name"] + " · " + format_vnd(expected))
     else:
-        st.warning("Thông tin món đã thay đổi. Vui lòng kiểm tra lại." if vi else "Product details changed. Please check again.")
+        st.warning(t("ui_316_19"))
 
 
 def init_state():
@@ -323,8 +711,7 @@ def init_state():
     st.session_state.menu = load_menu()
     current = {m["id"]: m["price"] for m in st.session_state.menu if m["available"]}
     if any(previous.get(k) != current.get(k) for k in st.session_state.get("cart", {})):
-        st.warning("Menu vừa thay đổi. Vui lòng kiểm tra lại giỏ hàng trước khi đặt."
-                   if st.session_state.lang == "vi" else "The menu changed. Please review your cart.")
+        st.warning(t("ui_326_19"))
     if "cart" not in st.session_state:
         st.session_state.cart = {}
     available = {p["id"] for p in st.session_state.menu if p["available"]}
@@ -368,6 +755,29 @@ def init_state():
 
 def t(key: str) -> str:
     return TRANSLATIONS[st.session_state.lang].get(key, key)
+
+
+LANGUAGES = {"vi":"Tiếng Việt", "en":"English", "zh":"简体中文", "fr":"Français"}
+
+
+def language_picker(key):
+    state = st.session_state
+    state[key] = state.lang
+    def apply_language():
+        state.lang = state[key]
+    st.selectbox("Language / Ngôn ngữ", list(LANGUAGES), format_func=LANGUAGES.get,
+                 key=key, on_change=apply_language, label_visibility="collapsed")
+
+
+def description(item, lang):
+    if lang in ("zh", "fr"):
+        for default, versions in zip(DEFAULT_MENU, LOCAL_DESCRIPTIONS):
+            if all(item.get(k)==default[k] for k in ("id","desc_en","desc_vi")):
+                return versions[0 if lang=="zh" else 1]
+    return item.get("desc_vi" if lang=="vi" else "desc_en") or item.get("desc_vi") or item.get("desc_en") or ""
+
+
+LOCAL_DESCRIPTIONS = [['浓郁黑可可搭配清新薄荷。', 'Cacao noir intense et menthe fraîche.'], ['丝滑牛奶可可配焦糖饼干酱和香脆 Lotus 饼干。', 'Cacao au lait velouté, nappage Biscoff et biscuit Lotus croquant.'], ['马斯卡彭奶盖撒上微苦可可粉，搭配手指饼干。', 'Mousse au mascarpone, cacao amer et biscuit à la cuillère.'], ['浓郁可可配槟椥椰奶和烤椰片。', 'Cacao riche, lait de coco de Bến Tre et copeaux de coco grillés.'], ['香甜熟香蕉与纯可可打成的细滑冰饮。', 'Banane mûre mixée avec du cacao pur.'], ['经典可可与新鲜巴氏杀菌牛奶，口感均衡。', 'Cacao classique au lait frais pasteurisé.'], ['双倍纯可可，带有浓郁而微苦的风味。', 'Double dose de cacao pur pour une amertume intense.'], ['三重可可，浓可可、牛奶可可和黑巧克力碎。', 'Trois textures de cacao, concentré, lait cacaoté et éclats de chocolat noir.'], ['冰沙可可配奥利奥饼干碎和奶油。', 'Cacao frappé, éclats d’Oreo et crème fouettée.'], ['浓郁冰可可配轻盈咸甜芝士奶盖。', 'Cacao glacé intense et mousse de fromage frais légèrement salée.']]
 
 
 def format_vnd(amount: int) -> str:
@@ -500,40 +910,40 @@ def render_invoice_html(order: dict) -> str:
             </div>
         </div>
         <div style="font-size:12.5px;margin:14px 0;line-height:1.7;color:#5A3E36;">
-            <div><strong style="color:#2C1A15;">Mã đơn:</strong> {order['order_id']}</div>
-            <div><strong style="color:#2C1A15;">Thời gian:</strong> {order['created_at']}</div>
-            <div><strong style="color:#2C1A15;">Khách hàng:</strong> {order['customer']} • {order['phone']}</div>
-            <div><strong style="color:#2C1A15;">Nhận hàng:</strong> {order['delivery_type']}</div>
-            <div><strong style="color:#2C1A15;">Địa chỉ:</strong> {order['address']}</div>
-            <div><strong style="color:#2C1A15;">Thanh toán:</strong> {order['payment']}</div>
+            <div><strong style="color:#2C1A15;">{t("receipt_0")}:</strong> {order['order_id']}</div>
+            <div><strong style="color:#2C1A15;">{t("receipt_1")}:</strong> {order['created_at']}</div>
+            <div><strong style="color:#2C1A15;">{t("receipt_2")}:</strong> {order['customer']} • {order['phone']}</div>
+            <div><strong style="color:#2C1A15;">{t("receipt_3")}:</strong> {order['delivery_type']}</div>
+            <div><strong style="color:#2C1A15;">{t("receipt_4")}:</strong> {order['address']}</div>
+            <div><strong style="color:#2C1A15;">{t("receipt_5")}:</strong> {order['payment']}</div>
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
             <thead>
                 <tr style="border-bottom:1.5px solid #0ABAB5;color:#2C1A15;">
-                    <th style="text-align:left;padding-bottom:6px;">Món</th>
-                    <th style="text-align:center;padding-bottom:6px;">SL</th>
-                    <th style="text-align:right;padding-bottom:6px;">Thành tiền</th>
+                    <th style="text-align:left;padding-bottom:6px;">{t("receipt_6")}</th>
+                    <th style="text-align:center;padding-bottom:6px;">{t("receipt_7")}</th>
+                    <th style="text-align:right;padding-bottom:6px;">{t("receipt_8")}</th>
                 </tr>
             </thead>
             <tbody>{rows_html}</tbody>
         </table>
         <div style="margin-top:14px;font-size:13px;line-height:1.8;">
             <div style="display:flex;justify-content:space-between;">
-                <span>Tạm tính:</span><span>{format_vnd(order['subtotal'])}</span>
+                <span>{t("receipt_9")}:</span><span>{format_vnd(order['subtotal'])}</span>
             </div>
             <div style="display:flex;justify-content:space-between;color:#078A85;font-weight:600;">
-                <span>Ưu đãi Mua 2 Tặng 1:</span><span>-{format_vnd(order['discount'])}</span>
+                <span>{t("receipt_10")}:</span><span>-{format_vnd(order['discount'])}</span>
             </div>
             <div style="display:flex;justify-content:space-between;">
-                <span>Phí giao hàng:</span><span>{format_vnd(order['shipping'])}</span>
+                <span>{t("receipt_11")}:</span><span>{format_vnd(order['shipping'])}</span>
             </div>
             <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:700;
                         border-top:1.5px solid #2C1A15;padding-top:8px;margin-top:6px;">
-                <span>TỔNG CỘNG:</span><span>{format_vnd(order['total'])}</span>
+                <span>{t("receipt_12")}:</span><span>{format_vnd(order['total'])}</span>
             </div>
         </div>
         <p style="text-align:center;font-size:11.5px;color:#8C6D62;margin:16px 0 0 0;">
-            Cảm ơn bạn đã đồng hành cùng <strong>Mint.saigon</strong>
+            {t("receipt_13")} <strong>Mint.saigon</strong>
         </p>
     </div>
     """
@@ -876,6 +1286,20 @@ STYLE = """
 .stApp:has(.mh) [data-testid=stHeader] button,.stApp:has(.mh) [data-testid=stHeader] button *{pointer-events:auto!important}
 .st-key-mint_contact_link{top:14px}
 @media(max-width:760px){.st-key-mint_contact_link{top:58px}}
+
+.st-key-home_language{position:absolute!important;top:12px;left:0;width:148px!important;z-index:55}
+.st-key-home_language [data-baseweb=select]>div{border-radius:30px!important;background:#fffaf0f5!important;color:#352019!important;border:1px solid #a5cfc8!important}
+.st-key-home_language [data-baseweb=select] svg{fill:#352019!important}
+.mh .index{display:none}
+@media(max-width:1000px){.st-key-home_language{left:24px;width:132px!important}}
+@media(max-width:760px){
+.st-key-home_language{left:auto;right:0;top:7px;width:118px!important}
+.st-key-home_language [data-baseweb=select] *{font-size:14px!important}
+.mh .brand{left:54px;transform:none;top:24px;font-size:22px;gap:4px}
+.mh .brand img{width:52px}
+.mh .fan a{font-size:10px!important}
+}
+@media(max-width:375px){.mh .brand img{display:none}.mh .brand{left:49px;font-size:21px}}
 </style>
 """
 
@@ -901,27 +1325,27 @@ def hero(logo, vi):
     <text font-family="Arial,sans-serif" font-size="14" fill="#321f19" font-weight="bold" letter-spacing="3" dy="5"><textPath xlink:href="#circle" textLength="1128"> MINT.SAIGON ✦ ARTISAN CACAO BAR ✦ MINT.SAIGON ✦ ARTISAN CACAO BAR ✦ MINT.SAIGON ✦ ARTISAN CACAO BAR ✦ </textPath></text></svg>"""
     seal = "data:image/svg+xml;base64," + b64encode(ring.encode()).decode()
     count = sum(st.session_state.cart.values())
-    links = [("mint-menu","MENU"),
-             ("mint-guide","ĐẶT MÓN" if vi else "ORDER"),("mint-cart",("GIỎ" if vi else "BAG")+f" ({count})")]
+    links = [("mint-menu","菜单" if st.session_state.lang=="zh" else "MENU"),
+             ("mint-guide",t("ui_905_27")),("mint-cart",(t("ui_905_75"))+f" ({count})")]
     nav = "".join(f'<a href="#{target}" target="_self">{label}</a>' for i,(target,label) in enumerate(links))
     return STYLE + SECTIONS + f"""
 <div class="mh" id="mint-home">
 <img class="bg" src="{drink}" alt="">
 <a class="brand" href="#mint-home"><img src="{src}" alt="">Mint.saigon</a>
-<a class="index" href="#mint-story">{"TRANG CHỦ" if vi else "HOME"} <i>(01 / 04)</i></a>
+<a class="index" href="#mint-story">{t("ui_911_37")} <i>(01 / 04)</i></a>
 <nav class="fan" aria-label="Menu">{nav}</nav>
 <div class="word" aria-label="MINT">
 <svg class="side" viewBox="0 0 400 284" aria-hidden="true"><path d="M0 284V0H84L150 133 216 0H300V284H224V125L173 228H127L76 125V284ZM326 94H400V284H326Z"/><circle cx="363" cy="37" r="37"/></svg>
 <a class="disc" href="#mint-menu" aria-label="Menu"><img src="{drink}" alt="Cacao Mint"><img class="seal" src="{seal}" alt=""></a>
 <svg class="side" viewBox="0 0 400 284" aria-hidden="true"><path d="M0 284V0H65L155 146V0H224V284H160L69 140V284ZM240 0H400V67H356V284H284V67H240Z"/></svg>
 </div>
-<div class="base"><a class="go" href="#mint-menu">{"Xem thực đơn" if vi else "View menu"} <span>↓</span></a>
-<div class="copy"><b>Artisan cacao bar · Sài Gòn</b>{"Một chút bạc hà mát lạnh, một ngụm cacao đậm đà." if vi else "A little fresh mint, a rich sip of cacao."}</div></div></div>
+<div class="base"><a class="go" href="#mint-menu">{t("ui_918_51")} <span>↓</span></a>
+<div class="copy"><b>Artisan cacao bar · Sài Gòn</b>{t("ui_919_56")}</div></div></div>
 <section class="ms" id="mint-story"><img src="{story_photo}" alt="Tiramisu Cacao">
-<div><small>02 / 04 &nbsp; · &nbsp; {"Về Mint" if vi else "About Mint"}</small>
-<strong>{"Chậm một chút<br>cùng Mint." if vi else "Slow down<br>with Mint."}</strong>
-<p>{"Giữa một ngày Sài Gòn bận rộn, Mint dành cho bạn một khoảng nghỉ bên ly cacao pha tay. Thử vị bạc hà mát dịu, dừa nướng giòn thơm hoặc một lớp kem mascarpone phủ bột cacao." if vi else "Take a break from the bustle of Saigon with a hand-mixed cacao. Try fresh mint, toasted coconut, or mascarpone cream dusted with cocoa."}</p>
-<a class="go" href="#mint-menu">{"Chọn món" if vi else "Choose a drink"} <span>↓</span></a></div></section>
+<div><small>02 / 04 &nbsp; · &nbsp; {t("ui_921_38")}</small>
+<strong>{t("ui_922_9")}</strong>
+<p>{t("ui_923_4")}</p>
+<a class="go" href="#mint-menu">{t("ui_924_33")} <span>↓</span></a></div></section>
 """
 
 
@@ -972,10 +1396,10 @@ def update_menu_price(item, price_update):
     if not st.session_state.get("admin_authenticated", False):
         return
     if not isinstance(price_update, int) or not 10000 <= price_update <= 2147483647:
-        st.warning("Giá không hợp lệ." if st.session_state.lang == "vi" else "Invalid price.")
+        st.warning(t("ui_975_19"))
         return
     if price_update == item["price"]:
-        st.info("Giá chưa thay đổi." if st.session_state.lang == "vi" else "Price unchanged.")
+        st.info(t("ui_978_16"))
         return
     save_product("""UPDATE mint.products SET price=%s, revision=revision+1
                     WHERE id=%s AND revision=%s AND NOT archived""",
@@ -988,14 +1412,14 @@ def render_price_editor(item):
     vi = st.session_state.lang == "vi"
     version = item["revision"]
     key = f"menu_price_{item['id']}_{version}"
-    with st.expander("Sửa giá" if vi else "Edit price"):
+    with st.expander(t("ui_991_21")):
         with st.form(key=key):
             price_update = st.number_input(
-                ("Giá mới (₫) · " if vi else "New price (₫) · ") + item["name"],
+                (t("ui_994_17")) + item["name"],
                 min_value=10000, max_value=2147483647,
                 value=int(item["price"]), step=1000, key=key + "_input",
             )
-            save = st.form_submit_button("Lưu giá" if vi else "Save price")
+            save = st.form_submit_button(t("ui_998_41"))
         if save:
             update_menu_price(item, price_update)
 
@@ -1008,7 +1432,7 @@ def render_product_grid(items):
         columns = st.columns(4)
         for column, item in zip(columns, items[start:start + 4]):
             name = escape(item["name"])
-            desc = escape(item.get(f"desc_{lang}", ""))
+            desc = escape(description(item, lang))
             tag = escape(item.get("tag", ""))
             price = escape(format_vnd(item["price"]))
             image = get_drink_image_uri(item.get("image", ""), item["name"], item["id"])
@@ -1104,6 +1528,10 @@ def guide(vi):
         ("Pickup or delivery", "Pick up at Mint or have your drinks delivered within HCMC."),
         ("Confirm your order", "Select VietQR or cash and check the total before ordering."),
     ]
+    if st.session_state.lang == "zh":
+        steps = [("挑选饮品","按名称或配料搜索，加入购物车。"),("选择取餐方式","到店自取或胡志明市内配送。"),("确认订单","选择 VietQR 或现金，并核对总额。")]
+    elif st.session_state.lang == "fr":
+        steps = [("Choisissez","Cherchez une boisson par nom ou ingrédient et ajoutez-la au panier."),("Retrait ou livraison","Retrait chez Mint ou livraison à Hô Chi Minh-Ville."),("Confirmez","Choisissez VietQR ou les espèces et vérifiez le total.")]
     cards = "".join(f"<div><i>0{i}</i><b>{title}</b>{desc}</div>" for i,(title,desc) in enumerate(steps,1))
     st.markdown(f'<section id="mint-guide" class="msteps">{cards}</section>',unsafe_allow_html=True)
 
@@ -1111,21 +1539,21 @@ def guide(vi):
 def menu_section(vi):
     promo = ""
     if st.session_state.promo_active:
-        title = "Mua 2 tặng 1" if vi else "Buy 2, get 1 free"
-        promo = (f'<div class="offer"><div><small>Mint.saigon · {"Ưu đãi" if vi else "Special offer"}</small>'
+        title = t("ui_1114_16")
+        promo = (f'<div class="offer"><div><small>Mint.saigon · {t("ui_1115_66")}</small>'
                  f'<b>{title}</b></div><div>{escape(t("banner_sub"))}</div></div>')
-    st.markdown(f'<div id="mint-menu">{promo}</div><div class="mk"><small>03 / 04 &nbsp; · &nbsp; Menu &nbsp; · &nbsp; MINT-V2.3</small>'
+    st.markdown(f'<div id="mint-menu">{promo}</div><div class="mk"><small>03 / 04 &nbsp; · &nbsp; Menu &nbsp; · &nbsp; MINT-V2.4</small>'
                 f'<strong>{t("menu_heading")}</strong></div>', unsafe_allow_html=True)
     show_saved_price()
     items = st.session_state.menu
-    cats = {"all":"Tất cả" if vi else "All drinks","sig":"Đặc trưng" if vi else "Signature",
-            "rich":"Đậm vị cacao" if vi else "Rich cacao","cream":"Kem & bánh" if vi else "Cream & biscuits",
-            "other":"Món khác" if vi else "Other"}
+    cats = {"all":t("ui_1121_18"),"sig":t("ui_1121_61"),
+            "rich":t("ui_1122_19"),"cream":t("ui_1122_71"),
+            "other":t("ui_1123_20")}
     left,right = st.columns([2,1])
-    search = "Tìm theo tên món hoặc nguyên liệu" if vi else "Search drinks or ingredients"
+    search = t("ui_1125_13")
     query = left.text_input(search, placeholder=search, label_visibility="collapsed",key="find_drink")
     options = [c for c in cats if c=="all" or any(p.get("category")==c for p in items)]
-    category = right.selectbox("Nhóm món" if vi else "Category",options,format_func=cats.get,
+    category = right.selectbox(t("ui_1128_31"),options,format_func=cats.get,
                                label_visibility="collapsed",key="category_filter")
     def normalize(text):
         import unicodedata
@@ -1136,15 +1564,15 @@ def menu_section(vi):
     for p in items:
         if category!="all" and p.get("category")!=category:
             continue
-        values = normalize(" ".join(p.get(k,"") for k in ("name","desc_vi","desc_en","tag")))
+        values = normalize(description(p, st.session_state.lang) + " " + " ".join(p.get(k,"") for k in ("name","desc_vi","desc_en","tag")))
         if all(word in values for word in words):
             result.append(p)
     cups = sum(st.session_state.cart.values())
-    bag = "Giỏ hàng" if vi else "Bag"
-    st.markdown(f'<div class="mjump"><span class="mtiny">{len(result)} {"món" if vi else "drinks"}</span>'
+    bag = t("ui_1143_10")
+    st.markdown(f'<div class="mjump"><span class="mtiny">{len(result)} {t("ui_1144_72")}</span>'
                 f'<a href="#mint-cart">{bag} ({cups}) ↓</a></div>',unsafe_allow_html=True)
     if not result:
-        st.info("Thử từ khóa khác hoặc chọn Tất cả." if vi else "Try a different search or select All drinks.")
+        st.info(t("ui_1147_16"))
     with st.container(key="mint_shop"):
         render_product_grid(result)
 
@@ -1159,7 +1587,7 @@ def storefront_page():
         totals = calculate_cart_totals()
         if not totals["total_cups"]:
             st.markdown(f'<div class="mzero"><b>{t("cart_empty_title")}</b>'
-                        f'<a href="#mint-menu">↑ {"Chọn món" if vi else "Browse drinks"}</a></div>',unsafe_allow_html=True)
+                        f'<a href="#mint-menu">↑ {t("ui_1162_52")}</a></div>',unsafe_allow_html=True)
         else:
             with st.container(key="mint_lines"):
                 for line in totals["line_items"]:
@@ -1181,34 +1609,34 @@ def storefront_page():
             st.divider()
             delivery, payment = st.columns(2,gap="large")
             with delivery:
-                st.subheader("Thông tin nhận hàng" if vi else "Delivery details")
+                st.subheader(t("ui_1184_29"))
                 delivery_labels = {"ship": t("delivery_ship"), "pickup": t("delivery_pickup")}
                 delivery_option = st.radio(
                     t("delivery_method"), ["ship", "pickup"],
-                    format_func=delivery_labels.get,
+                    format_func=delivery_labels.get, key="mint_delivery",
                 )
-                cust_name = st.text_input(t("cust_name"), placeholder="VD: Trần Thảo Vy")
-                cust_phone = st.text_input(t("cust_phone"), placeholder="VD: 0909 888 777")
+                cust_name = st.text_input(t("cust_name"), key="mint_cust_name", placeholder="Trần Thảo Vy")
+                cust_phone = st.text_input(t("cust_phone"), key="mint_cust_phone", placeholder="0909 888 777")
                 cust_address = (
-                    st.text_input(t("cust_address"), placeholder="VD: 45 Lê Lợi, Quận 1, TP.HCM")
+                    st.text_input(t("cust_address"), key="mint_cust_address", placeholder="45 Lê Lợi, Quận 1, TP.HCM")
                     if delivery_option == "ship" else "Nhận tại quầy Mint.saigon (Quận 1, TP.HCM)"
                 )
-                cust_note = st.text_input(t("cust_note"))
+                cust_note = st.text_input(t("cust_note"), key="mint_cust_note")
                 after_discount = totals["subtotal"] - totals["discount"]
                 shipping_fee = 0 if delivery_option == "pickup" or after_discount >= 150000 else 20000
                 grand_total = after_discount + shipping_fee
             with payment:
-                st.subheader("Thanh toán" if vi else "Payment")
+                st.subheader(t("ui_1201_29"))
                 payment_labels = {"transfer": t("pay_transfer"), "cod": t("pay_cod")}
                 bank = st.session_state.get("bank_info") or {}
                 has_qr = all(bank.get(key) for key in ("account_no", "account_name", "bank_id"))
                 payment_option = st.radio(
                     t("payment_method"), ["transfer", "cod"] if has_qr else ["cod"],
-                    format_func=payment_labels.get,
+                    format_func=payment_labels.get, key="mint_payment",
                 )
 
                 summary = [
-                    (f"{t('subtotal')} ({totals['total_cups']} {'ly' if vi else 'cups'})", totals["subtotal"]),
+                    (f"{t('subtotal')} ({totals['total_cups']} {t('ui_1211_64')})", totals["subtotal"]),
                     (t("discount"), -totals["discount"]),
                     (t("shipping_fee"), shipping_fee),
                     (t("total"), grand_total),
@@ -1225,7 +1653,7 @@ def storefront_page():
                 quote = [(line["id"], line["price"], line["qty"]) for line in totals["line_items"]]
                 if st.button(t("place_order"), type="primary", key=f"place_{grand_total}_{quote}", use_container_width=True):
                     if not cust_name.strip() or not cust_phone.strip():
-                        st.warning("Vui lòng nhập tên và số điện thoại trước khi đặt hàng!" if vi else "Please enter your name and phone number.")
+                        st.warning(t("ui_1228_35"))
                     else:
                         new_order = {
                             "order_id": f"MINT-{uuid4().hex[:10].upper()}",
@@ -1253,6 +1681,11 @@ def storefront_page():
         # The invoice template interpolates text into HTML. Escape it for display only.
         printable = {key: escape(value) if isinstance(value, str) else value for key, value in inv.items()}
         printable["items"] = [dict(item, name=escape(item["name"])) for item in inv["items"]]
+        if inv["delivery_type"] in ("Giao hàng tận nơi", "Nhận tại quán"):
+            printable["delivery_type"] = t("delivery_ship" if inv["delivery_type"] == "Giao hàng tận nơi" else "delivery_pickup")
+            printable["address"] = printable["address"].replace("Nhận tại quầy Mint.saigon (Quận 1, TP.HCM)", "Mint.saigon · Quận 1, TP.HCM")
+        if inv["payment"] in ("Chuyển khoản (VietQR)", "Tiền mặt"):
+            printable["payment"] = t("pay_cod" if inv["payment"] == "Tiền mặt" else "pay_transfer")
         invoice_html = render_invoice_html(printable)
         st.markdown(invoice_html, unsafe_allow_html=True)
         c_print, c_dl = st.columns(2)
@@ -1356,7 +1789,7 @@ def admin_page():
     logo = BytesIO()
     load_logo().save(logo, format="PNG")
     encoded = b64encode(logo.getvalue()).decode()
-    heading = "Quản trị cửa hàng" if st.session_state.lang=="vi" else "Store management"
+    heading = t("ui_1359_14")
     st.markdown(f'<div class="madmin"><div><small>Mint.saigon · Admin</small><b>{heading}</b></div>'
                 f'<img alt="" src="data:image/png;base64,{encoded}"></div>',unsafe_allow_html=True)
 
@@ -1589,21 +2022,24 @@ def contact_page(store):
         if link:
             value = f'<a href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">{value} ↗</a>'
         rows.append(f'<div><small>{title}</small>{value}</div>')
-    sample = " · Thông tin mẫu" if vi else " · Example"
+    sample = t("ui_1592_13")
     address = data["address"]
     if address:
         example = address == CONTACT_DEFAULTS["address"]
-        add(("Địa chỉ" if vi else "Address") + (sample if example else ""), address,
+        add((t("ui_1596_13")) + (sample if example else ""), address,
             "" if example else "https://www.google.com/maps/search/?api=1&query="+quote(address))
-    add(("Giờ mở cửa" if vi else "Opening hours") + (sample if data["hours"] == CONTACT_DEFAULTS["hours"] else ""), data["hours"])
-    add("Điện thoại" if vi else "Phone", data["phone"], "tel:"+ "".join(c for c in data["phone"] if c in "+0123456789"))
+    add((t("ui_1598_9")) + (sample if data["hours"] == CONTACT_DEFAULTS["hours"] else ""), data["hours"])
+    add(t("ui_1599_8"), data["phone"], "tel:"+ "".join(c for c in data["phone"] if c in "+0123456789"))
     add("Email", data["email"], "mailto:"+quote(data["email"],safe="@"))
     if data["social"].startswith("https://"):
-        add("Mạng xã hội" if vi else "Social", "Mint.saigon", data["social"])
+        add(t("ui_1602_12"), "Mint.saigon", data["social"])
     else:
-        add("Mạng xã hội" if vi else "Social", data["social"])
-    add("Giao hàng" if vi else "Delivery", "Nội thành TP.HCM · Miễn phí từ 150.000₫ sau ưu đãi" if vi else "HCMC · Free from 150,000₫ after discounts")
+        add(t("ui_1604_12"), data["social"])
+    add(t("ui_1605_8"), t("ui_1605_44"))
     story = escape(data["story_vi" if vi else "story_en"] or data["story_vi"])
+    if data["story_en"] == CONTACT_DEFAULTS["story_en"] and data["story_vi"] == CONTACT_DEFAULTS["story_vi"]:
+        story = {"zh":"Mint.saigon 的灵感来自一个简单的念头。在忙碌的西贡，留几分钟给自己，慢慢喝一杯可可。清凉薄荷与浓郁可可相遇，标志上悠闲的树懒提醒我们，放慢脚步，品味每一口。",
+                 "fr":"Mint.saigon est né d’une idée simple. Dans le tourbillon de Saïgon, prenons quelques minutes pour savourer un cacao. La menthe fraîche rencontre le cacao intense, et le paresseux de notre logo nous invite à ralentir, une gorgée à la fois."}.get(st.session_state.lang, story)
     image = get_drink_image_uri("images/cacao_mint.png", "Cacao Mint", "cacao_mint")
     st.markdown("""
 <style>
@@ -1619,14 +2055,14 @@ def contact_page(store):
 @media(max-width:720px){.mc{grid-template-columns:1fr;gap:24px}.mc img{aspect-ratio:2;border-radius:12px;object-position:center 38%}.mcstory{margin-top:16px}}
 </style>""", unsafe_allow_html=True)
     st.markdown('<div style="height:38px"></div>',unsafe_allow_html=True)
-    st.page_link(store, label="← Về cửa hàng" if vi else "← Back to shop")
+    st.page_link(store, label=t("ui_1622_30"))
     body = (f'<div class="mc"><img src="{image}" alt="Cacao Mint"><section><small>Mint.saigon · Artisan Cacao Bar</small>'
-            f'<h1>{"Liên hệ" if vi else "Contact"}</h1>{"".join(rows)}</section></div>')
+            f'<h1>{t("ui_1624_19")}</h1>{"".join(rows)}</section></div>')
     if story:
-        body += (f'<section class="mcstory"><strong>{"Ý tưởng hình thành" if vi else "Our story"}</strong>'
+        body += (f'<section class="mcstory"><strong>{t("ui_1626_53")}</strong>'
                  f'<div>{story}</div></section>')
     st.markdown(body, unsafe_allow_html=True)
-    st.page_link(store, label="← Chọn món tại Mint" if vi else "← Order at Mint")
+    st.page_link(store, label=t("ui_1629_30"))
 
 
 def render_store():
@@ -1636,7 +2072,7 @@ def render_store():
     small = logo.copy()
     small.thumbnail(icon.size, Image.Resampling.LANCZOS)
     icon.paste(small, ((128-small.width)//2, (128-small.height)//2))
-    st.set_page_config(page_title="Mint.saigon | MINT-V2.3", page_icon=icon,
+    st.set_page_config(page_title="Mint.saigon | MINT-V2.4", page_icon=icon,
                        layout="wide", initial_sidebar_state="collapsed")
 
     init_state()
@@ -1650,17 +2086,7 @@ def render_store():
             'ARTISAN CACAO BAR</div></div>',
             unsafe_allow_html=True,
         )
-        def update_language():
-            st.session_state.lang = st.session_state.mint_language_picker
-
-        st.selectbox(
-            t("lang_label"),
-            options=["vi", "en"],
-            format_func=lambda x: "🇻🇳 Tiếng Việt" if x == "vi" else "🇬🇧 English",
-            index=0 if st.session_state.lang == "vi" else 1,
-            key="mint_language_picker",
-            on_change=update_language,
-        )
+        language_picker("mint_language_picker")
         st.divider()
 
     vi = st.session_state.lang == "vi"
@@ -1668,20 +2094,22 @@ def render_store():
     admin = st.Page(admin_page, url_path="Admin", title=t("nav_admin"), icon="🔐")
     def show_contact():
         contact_page(store)
-    contact = st.Page(show_contact, title="Liên hệ" if vi else "Contact", url_path="lien-he")
+    contact = st.Page(show_contact, title=t("ui_1671_42"), url_path="lien-he")
     page = st.navigation([store, contact, admin])
     if page.url_path == store.url_path:
         with st.container(key="mint_landing"):
             st.markdown(hero(logo, vi), unsafe_allow_html=True)
+            with st.container(key="home_language"):
+                language_picker("mint_home_language")
             with st.container(key="mint_contact_link"):
-                st.page_link(contact, label="LIÊN HỆ" if vi else "CONTACT", use_container_width=True)
+                st.page_link(contact, label=t("ui_1677_44"), use_container_width=True)
         guide(vi)
     else:
         st.markdown(SECTIONS, unsafe_allow_html=True)
     page.run()
     if page.url_path == store.url_path:
         st.markdown(f'<footer class="mfoot"><div><b>Mint.saigon</b><small>Artisan cacao bar · Sài Gòn</small></div>'
-                    f'<nav><a href="#mint-menu">Menu</a><a href="#mint-home">{"Đầu trang" if vi else "Back to top"} ↑</a></nav></footer>',unsafe_allow_html=True)
+                    f'<nav><a href="#mint-menu">{"菜单" if st.session_state.lang=="zh" else "Menu"}</a><a href="#mint-home">{t("ui_1684_78")} ↑</a></nav></footer>',unsafe_allow_html=True)
 
 
 
@@ -1718,7 +2146,7 @@ def instructions():
             "name": item["name"],
             "price_vnd": int(item["price"]),
             "available": bool(item.get("available", True)),
-            "description": item.get("desc_" + state.lang, ""),
+            "description": description(item, state.lang),
         }
         for item in state.menu
     ]
@@ -1727,7 +2155,7 @@ def instructions():
         "the cheapest floor(N/3) cups across the order are free."
         if state.promo_active else "No active promotion."
     )
-    language = "Vietnamese" if state.lang == "vi" else "English"
+    language = t("ui_1730_15")
     return f"""You are Mint.saigon's cacao menu assistant. Default to {language}.
 Reply in the customer's language. Use short, friendly plain text, no links.
 Answer only about this store. Recommend up to three available drinks with exact
@@ -1770,25 +2198,23 @@ def clear_chat():
 def chat_dialog():
     vi = st.session_state.lang == "vi"
     if not get_api_key():
-        st.info("Trợ lý AI chưa được kích hoạt." if vi else "The AI assistant is not configured yet.")
+        st.info(t("ui_1773_16"))
         return
 
     history = st.session_state.setdefault("mint_chat_history", [])
-    st.caption("Hỏi về món, ưu đãi hoặc giao hàng. Tin nhắn được gửi đến Gemini."
-               if vi else "Ask about drinks, offers or delivery. Messages are sent to Gemini.")
+    st.caption(t("ui_1777_15"))
     with st.container(height=270):
         if not history:
-            st.write("Bạn thích cacao đậm, ít ngọt hay béo vị sữa?"
-                     if vi else "Do you prefer bold cacao, less sweetness or a creamy drink?")
+            st.write(t("ui_1781_21"))
         for role, message in history:
             with st.chat_message("assistant" if role == "model" else "user"):
                 st.text(message)
         answer_slot = st.empty()
 
     with st.container():
-        prompt = st.chat_input("Hỏi Mint…" if vi else "Ask Mint…",
+        prompt = st.chat_input(t("ui_1789_31"),
                                key="mint_chat_input", max_chars=600)
-    st.button("Xóa cuộc trò chuyện" if vi else "Clear chat", on_click=clear_chat)
+    st.button(t("ui_1791_14"), on_click=clear_chat)
     if not prompt or not prompt.strip():
         return
 
@@ -1797,19 +2223,18 @@ def chat_dialog():
         with st.chat_message("user"):
             st.text(question)
         try:
-            with st.spinner("Mint đang trả lời…" if vi else "Mint is replying…"):
+            with st.spinner(t("ui_1800_28")):
                 answer = ask_gemini(history, question)
         except Exception as exc:
             # Do not expose provider responses, request text or API keys to visitors.
             code = getattr(exc, "code", None)
             logging.warning("Mint AI request failed: %s, status %s", type(exc).__name__, code)
             if code == 429:
-                st.warning("Mint đang bận, bạn thử lại sau nhé." if vi else "Mint is busy. Please try again later.")
+                st.warning(t("ui_1807_27"))
                 return
             answer = ""
         if not answer:
-            st.warning("Chưa nhận được phản hồi. Bạn thử lại sau nhé."
-                       if vi else "No reply received. Please try again later.")
+            st.warning(t("ui_1811_23"))
             return
         history.extend([("user", question), ("model", answer)])
         st.session_state.mint_chat_history = history[-20:]
@@ -1871,7 +2296,7 @@ def main():
 @media(max-height:720px){.mh .word{top:40%;max-width:130vh}}
 @media(max-height:720px) and (max-width:760px){.mh .word{top:35%;max-width:82vh}}
 </style>""", unsafe_allow_html=True)
-    label = "Hỏi Mint AI" if st.session_state.lang == "vi" else "Ask Mint AI"
+    label = t("ui_1874_12")
     sidebar_clicked = st.sidebar.button(label, key="mint_ai_sidebar", use_container_width=True)
     with st.container(key="mint_chat_launcher"):
         floating_clicked = st.button(label, key="mint_ai_floating")
