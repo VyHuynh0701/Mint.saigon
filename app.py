@@ -1038,6 +1038,13 @@ def wheel_art(index, animate):
     <path d="M145 5 Q160 0 175 5 L160 39 Z" fill="#e25943" stroke="#fff9ef" stroke-width="2"/></svg>"""
 
 
+def wheel_launcher():
+    title = local("Vòng quay may mắn|Lucky wheel|幸运转盘|Roue de la chance")
+    with st.container(key="mint_lucky_corner"):
+        if st.button(title, key="mint_lucky_open"):
+            st.dialog(title, width="large")(lucky_wheel)()
+
+
 def lucky_wheel():
     state = st.session_state
     today = mint_today()
@@ -1045,40 +1052,41 @@ def lucky_wheel():
     if result and result[0] != today:
         result = None
         state.pop("wheel_result", None)
-    with st.expander(local("✦  Vòng quay may mắn · Nhận voucher đến 20.000đ|✦  Lucky wheel · Win up to 20,000₫|✦  幸运转盘 · 最高 20,000₫|✦  Roue de la chance · Jusqu’à 20 000₫")):
-        left, right = st.columns([1,1.3], vertical_alignment="center")
-        with right:
-            st.subheader(local("Quay là có quà!|Every spin wins!|每次都有奖！|Un cadeau à chaque tour !"))
-            st.caption(local("Mỗi số di động Việt Nam quay 1 lần/ngày. Mã dùng 1 lần với số đã quay, đến hết hôm nay (giờ Việt Nam). Đơn từ 50.000đ sau ưu đãi, chưa tính phí giao hàng. Nhớ lưu mã trước khi rời trang.|One spin per Vietnamese mobile number daily. Redeem once with that number today (Vietnam time). Minimum 50,000₫ after offers, before shipping. Save your code.|越南手机号每天一次。当日用同一号码核销一次。优惠后满50,000₫，不含运费。请保存优惠码。|Un tour par numéro mobile vietnamien par jour. Code à usage unique valable aujourd’hui avec le même numéro. Minimum 50 000₫ après remise, hors livraison. Gardez le code."))
-            with st.form("spin_form"):
-                phone = st.text_input(t("cust_phone"), key="wheel_phone", max_chars=20)
-                clicked = st.form_submit_button(local("Quay ngay|Spin now|开始|Tourner"), type="primary")
-        animate = False
-        if clicked:
-            owner = spin_owner(phone)
-            if not owner:
-                right.warning(local("Nhập số di động Việt Nam hợp lệ.|Enter a Vietnamese mobile number.|请输入越南手机号。|Entrez un numéro mobile vietnamien."))
-            else:
-                index = secrets.randbelow(len(PRIZES))
-                code = "MINT" + secrets.token_hex(5).upper()
-                if issue_voucher(code, owner, PRIZES[index], 50000, today):
-                    result = state.wheel_result = (today, index, code)
-                    state.pending_code = code
-                    state.pending_phone = phone.strip()
-                    animate = True
-                else:
-                    right.info(local("Số này đã quay hôm nay. Hẹn bạn ngày mai!|Already played today. Try tomorrow!|今天已转过，请明天再来。|Déjà joué aujourd’hui. À demain !"))
-        with left:
-            components.html("<style>body{margin:0}</style>" + wheel_art(result[1] if result else 0, animate),height=314)
-        if result:
-            if animate:
-                import time
-                time.sleep(3.2)
-            _, index, code = result
-            right.success(f"🎉 {format_vnd(PRIZES[index])} · {code}")
-            if right.button(local("Dùng mã này|Use code|使用优惠码|Utiliser le code"), key="apply_spin"):
+    left, right = st.columns([1,1.3], vertical_alignment="center")
+    with right:
+        st.subheader(local("Quay là có quà!|Every spin wins!|每次都有奖！|Un cadeau à chaque tour !"))
+        st.caption(local("Mỗi số di động Việt Nam quay 1 lần/ngày. Mã dùng 1 lần với số đã quay, đến hết hôm nay (giờ Việt Nam). Đơn từ 50.000đ sau ưu đãi, chưa tính phí giao hàng. Nhớ lưu mã trước khi rời trang.|One spin per Vietnamese mobile number daily. Redeem once with that number today (Vietnam time). Minimum 50,000₫ after offers, before shipping. Save your code.|越南手机号每天一次。当日用同一号码核销一次。优惠后满50,000₫，不含运费。请保存优惠码。|Un tour par numéro mobile vietnamien par jour. Code à usage unique valable aujourd’hui avec le même numéro. Minimum 50 000₫ après remise, hors livraison. Gardez le code."))
+        if "wheel_phone" not in state:
+            state.wheel_phone = state.get("mint_cust_phone","")
+        with st.form("spin_form"):
+            phone = st.text_input(t("cust_phone"), key="wheel_phone", max_chars=20)
+            clicked = st.form_submit_button(local("Quay ngay|Spin now|开始|Tourner"), type="primary")
+    animate = False
+    if clicked:
+        owner = spin_owner(phone)
+        if not owner:
+            right.warning(local("Nhập số di động Việt Nam hợp lệ.|Enter a Vietnamese mobile number.|请输入越南手机号。|Entrez un numéro mobile vietnamien."))
+        else:
+            index = secrets.randbelow(len(PRIZES))
+            code = "MINT" + secrets.token_hex(5).upper()
+            if issue_voucher(code, owner, PRIZES[index], 50000, today):
+                result = state.wheel_result = (today, index, code)
                 state.pending_code = code
-            right.markdown(f'[↓ {t("cart_heading")}](#mint-cart)')
+                state.pending_phone = phone.strip()
+                animate = True
+            else:
+                right.info(local("Số này đã quay hôm nay. Hẹn bạn ngày mai!|Already played today. Try tomorrow!|今天已转过，请明天再来。|Déjà joué aujourd’hui. À demain !"))
+    with left:
+        components.html("<style>body{margin:0}</style>" + wheel_art(result[1] if result else 0, animate),height=314)
+    if result:
+        if animate:
+            import time
+            time.sleep(3.2)
+        _, index, code = result
+        right.success(f"🎉 {format_vnd(PRIZES[index])} · {code}")
+        if right.button(local("Dùng mã này|Use code|使用优惠码|Utiliser le code"), key="apply_spin"):
+            state.pending_code = code
+            st.rerun()
 
 
 def manage_vouchers():
@@ -2046,7 +2054,7 @@ def menu_section(vi):
 def storefront_page():
     st.markdown(CARD_STYLE, unsafe_allow_html=True)
     vi = st.session_state.lang == "vi"
-    lucky_wheel()
+    wheel_launcher()
     menu_section(vi)
     st.markdown(f'<div id="mint-cart" class="mk"><small>04 / 04 &nbsp; · &nbsp; Checkout</small>'
                 f'<strong>{t("cart_heading")}</strong></div>', unsafe_allow_html=True)
@@ -2953,6 +2961,31 @@ def main():
 .st-key-mint_collection button[aria-pressed=true]{background:#91e2d7!important;border-color:#006d62!important}
 .st-key-mint_collection button[aria-pressed=true] p{color:#241710!important}
 .st-key-mint_shop .mint-product img[alt$="Cookie"],.st-key-mint_shop .mint-product img[alt$="Brownie"],.st-key-mint_shop .mint-product img[alt$="Muffin"],.st-key-mint_shop .mint-product img[alt$="Cake"]{padding:11%}
+.st-key-mint_lucky_corner{
+ position:fixed!important;left:max(18px,env(safe-area-inset-left,0px))!important;
+ bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;z-index:990;
+ width:max-content!important;--diam:60px}
+.st-key-mint_lucky_corner [data-testid=stButton] button{
+ position:relative!important;display:flex!important;flex-direction:column!important;gap:0!important;
+ background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+.st-key-mint_lucky_corner button::before{
+ content:"";display:block;width:var(--diam);height:var(--diam);box-sizing:border-box;
+ background:radial-gradient(circle,#fff4db 0 12%,#41251a 13% 19%,transparent 20%),
+ repeating-conic-gradient(from -22.5deg,#97e9da 0deg 45deg,#41251a 45deg 90deg,#ffeed1 90deg 135deg,#008274 135deg 180deg);
+ border:3px solid #ffd18a;border-radius:50%;box-shadow:0 0 0 3px #41251a,0 5px 13px #351b1833}
+.st-key-mint_lucky_corner button::after{content:"";position:absolute;left:50%;top:-5px;transform:translateX(-50%);
+ border-left:8px solid transparent;border-right:8px solid transparent;border-top:18px solid #ee5a3a;filter:drop-shadow(0 1px 1px #fff)}
+.stApp .st-key-mint_lucky_corner div[data-testid=stButton] > button p{position:relative;margin:-4px 0 0!important;padding:5px 10px!important;
+ border-radius:20px;background:#382119;font-weight:700!important;-webkit-text-fill-color:#fff9ee!important;color:#fff9ee!important;font:700 12px/1.2 Arial,sans-serif!important}
+.st-key-mint_lucky_corner button:focus-visible{outline:3px solid #008274!important}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+.st-key-mint_lucky_corner button::before{transition:transform .6s ease}
+.st-key-mint_lucky_corner button:hover::before{transform:rotate(135deg)}}
+@media(max-width:760px){
+.st-key-mint_lucky_corner{left:8px!important;bottom:calc(57px + env(safe-area-inset-bottom,0px))!important;--diam:48px}
+.stApp .st-key-mint_lucky_corner div[data-testid=stButton] > button p{font-size:10px!important;max-width:108px;padding:4px 6px!important}}
+@media print{.st-key-mint_lucky_corner{display:none!important}}
+@media(min-width:761px){.st-key-mint_landing .mh .base{bottom:calc(126px + env(safe-area-inset-bottom,0px))}}
 .st-key-mint_chat_launcher {
     position:fixed!important;
     left:50%!important;
