@@ -944,10 +944,191 @@ def invoice_db():
         yield run, table
 
 
+import hashlib
+import secrets
+import re
+
+PRIZES = (5000, 10000, 5000, 15000, 5000, 10000, 5000, 20000)
+
+
+def mint_today():
+    return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+
+
+def spin_owner(phone):
+    number = re.sub(r"[ .()-]", "", phone.strip())
+    if number.startswith("+84"):
+        number = "0" + number[3:]
+    if not re.fullmatch(r"0[35789][0-9]{8}", number):
+        return None
+    return hashlib.sha256((mint_today().isoformat() + "/" + number).encode()).hexdigest()
+
+
+def voucher_table(run):
+    pg = bool(get_secret("SUPABASE_DB_URL"))
+    table = "mint.vouchers" if pg else "mint_vouchers"
+    exists = (run("SELECT to_regclass('mint.vouchers') AS v").fetchone()["v"] if pg else
+              run("SELECT name FROM sqlite_master WHERE type='table' AND name='mint_vouchers'").fetchone())
+    if not exists:
+        run(f"""CREATE TABLE IF NOT EXISTS {table} (
+            code TEXT PRIMARY KEY, owner_day TEXT UNIQUE, amount INTEGER NOT NULL CHECK(amount>0),
+            minimum INTEGER NOT NULL CHECK(minimum>=0), expires TEXT NOT NULL,
+            enabled INTEGER NOT NULL DEFAULT 1, redeemed TEXT UNIQUE)""")
+        if pg:
+            run("ALTER TABLE mint.vouchers ENABLE ROW LEVEL SECURITY")
+            run("REVOKE ALL ON mint.vouchers FROM PUBLIC, anon, authenticated")
+    return table
+
+
+def issue_voucher(code, owner, amount, minimum, expires):
+    if not owner and not st.session_state.get("admin_authenticated"):
+        st.stop()
+    with menu_db() as run:
+        table = voucher_table(run)
+        return run(f"""INSERT INTO {table} (code,owner_day,amount,minimum,expires)
+                       VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+                   (code, owner, amount, minimum, expires.isoformat())).rowcount == 1
+
+
+def voucher_quote(code, phone, subtotal):
+    if not code:
+        return 0, ""
+    with menu_db() as run:
+        table = voucher_table(run)
+        row = run(f"SELECT * FROM {table} WHERE code=%s AND enabled=1 AND redeemed IS NULL AND expires>=%s",
+                  (code, mint_today().isoformat())).fetchone()
+    if not row or (row["owner_day"] and row["owner_day"] != spin_owner(phone)):
+        return 0, local("Mã không khả dụng. Kiểm tra mã và số điện thoại đã quay.|Check your code and spin phone number.|请核对优惠码及手机号。|Vérifiez le code et le numéro de téléphone.")
+    if subtotal < row["minimum"]:
+        return 0, local("Đơn sau ưu đãi cần đạt |Minimum after promotions |优惠后最低金额 |Minimum après remises ") + format_vnd(row["minimum"])
+    return min(row["amount"], subtotal), ""
+
+
+def redeem_invoice_code(run, order):
+    code = order.get("voucher")
+    if not code:
+        return True
+    table = voucher_table(run)
+    base = order["subtotal"] - order["promo_discount"]
+    amount = order["voucher_discount"]
+    return run(f"""UPDATE {table} SET redeemed=%s WHERE code=%s AND enabled=1 AND redeemed IS NULL
+                   AND expires>=%s AND minimum<=%s AND (owner_day IS NULL OR owner_day=%s)
+                   AND (CASE WHEN amount<%s THEN amount ELSE %s END)=%s""",
+               (order["order_id"], code, mint_today().isoformat(), base, spin_owner(order["phone"]),
+                base, base, amount)).rowcount == 1
+
+
+def wheel_art(index, animate):
+    slices = []
+    for i, prize in enumerate(PRIZES):
+        bg = ("#b1eee1", "#44291e", "#fff1d9", "#00776d")[i%4]
+        fg = "#fff9ec" if i%2 else "#34201b"
+        slices.append(f'<g transform="rotate({45*i} 160 160)"><path d="M160 160 L105.66 28.81 A142 142 0 0 1 214.34 28.81 Z" fill="{bg}" stroke="#fff6e6" stroke-width="1.5"/>'
+                      f'<text x="160" y="71" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="{fg}">{prize//1000}K</text>'
+                      f'<circle cx="160" cy="34" r="3" fill="{fg}"/></g>')
+    angle = 1800 - 45*index
+    motion = "animation:mintRoll 3.2s cubic-bezier(.13,.65,.12,1) both;" if animate else ""
+    return f"""<style>@keyframes mintRoll{{from{{transform:rotate(0deg)}}to{{transform:rotate({angle}deg)}}}}
+    @media(prefers-reduced-motion:reduce){{.mint-prizes{{animation:none!important}}}}</style>
+    <svg viewBox="0 0 320 320" style="display:block;width:min(100%,310px);margin:auto" aria-hidden="true">
+    <circle cx="160" cy="160" r="152" fill="#372119"/><circle cx="160" cy="160" r="147" fill="#f5cd87"/>
+    <g class="mint-prizes" style="transform-origin:160px 160px;transform:rotate({angle}deg);{motion}">{''.join(slices)}</g>
+    <circle cx="160" cy="160" r="41" fill="#fff9ec" stroke="#40291e" stroke-width="4"/>
+    <text x="160" y="167" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="23" fill="#352019">mint.sg</text>
+    <path d="M145 5 Q160 0 175 5 L160 39 Z" fill="#e25943" stroke="#fff9ef" stroke-width="2"/></svg>"""
+
+
+def lucky_wheel():
+    state = st.session_state
+    today = mint_today()
+    result = state.get("wheel_result")
+    if result and result[0] != today:
+        result = None
+        state.pop("wheel_result", None)
+    with st.expander(local("✦  Vòng quay may mắn · Nhận voucher đến 20.000đ|✦  Lucky wheel · Win up to 20,000₫|✦  幸运转盘 · 最高 20,000₫|✦  Roue de la chance · Jusqu’à 20 000₫")):
+        left, right = st.columns([1,1.3], vertical_alignment="center")
+        with right:
+            st.subheader(local("Quay là có quà!|Every spin wins!|每次都有奖！|Un cadeau à chaque tour !"))
+            st.caption(local("Mỗi số di động Việt Nam quay 1 lần/ngày. Mã dùng 1 lần với số đã quay, đến hết hôm nay (giờ Việt Nam). Đơn từ 50.000đ sau ưu đãi, chưa tính phí giao hàng. Nhớ lưu mã trước khi rời trang.|One spin per Vietnamese mobile number daily. Redeem once with that number today (Vietnam time). Minimum 50,000₫ after offers, before shipping. Save your code.|越南手机号每天一次。当日用同一号码核销一次。优惠后满50,000₫，不含运费。请保存优惠码。|Un tour par numéro mobile vietnamien par jour. Code à usage unique valable aujourd’hui avec le même numéro. Minimum 50 000₫ après remise, hors livraison. Gardez le code."))
+            with st.form("spin_form"):
+                phone = st.text_input(t("cust_phone"), key="wheel_phone", max_chars=20)
+                clicked = st.form_submit_button(local("Quay ngay|Spin now|开始|Tourner"), type="primary")
+        animate = False
+        if clicked:
+            owner = spin_owner(phone)
+            if not owner:
+                right.warning(local("Nhập số di động Việt Nam hợp lệ.|Enter a Vietnamese mobile number.|请输入越南手机号。|Entrez un numéro mobile vietnamien."))
+            else:
+                index = secrets.randbelow(len(PRIZES))
+                code = "MINT" + secrets.token_hex(5).upper()
+                if issue_voucher(code, owner, PRIZES[index], 50000, today):
+                    result = state.wheel_result = (today, index, code)
+                    state.pending_code = code
+                    state.pending_phone = phone.strip()
+                    animate = True
+                else:
+                    right.info(local("Số này đã quay hôm nay. Hẹn bạn ngày mai!|Already played today. Try tomorrow!|今天已转过，请明天再来。|Déjà joué aujourd’hui. À demain !"))
+        with left:
+            components.html("<style>body{margin:0}</style>" + wheel_art(result[1] if result else 0, animate),height=314)
+        if result:
+            if animate:
+                import time
+                time.sleep(3.2)
+            _, index, code = result
+            right.success(f"🎉 {format_vnd(PRIZES[index])} · {code}")
+            if right.button(local("Dùng mã này|Use code|使用优惠码|Utiliser le code"), key="apply_spin"):
+                state.pending_code = code
+            right.markdown(f'[↓ {t("cart_heading")}](#mint-cart)')
+
+
+def manage_vouchers():
+    if not st.session_state.admin_authenticated:
+        return
+    st.subheader("Tạo voucher")
+    st.caption("Mỗi mã dùng một lần cho một đơn. Mã đã dùng không được hoàn lại khi hủy đơn.")
+    with st.form("create_voucher"):
+        a,b = st.columns(2)
+        code = a.text_input("Mã voucher", max_chars=24, placeholder="MINTXMAS").strip().upper()
+        amount = b.number_input("Giảm giá (đ)",1000,1000000,10000,step=1000)
+        minimum = a.number_input("Giá trị đơn tối thiểu sau ưu đãi (đ)",0,10000000,50000,step=1000)
+        expires = b.date_input("Dùng đến hết ngày", mint_today()+timedelta(days=7), min_value=mint_today(),format="DD/MM/YYYY")
+        if st.form_submit_button("Tạo voucher"):
+            if not re.fullmatch("[A-Z0-9_-]{4,24}",code):
+                st.warning("Nhập 4–24 ký tự gồm chữ không dấu, số, dấu gạch dưới hoặc gạch ngang.")
+            elif issue_voucher(code,None,amount,minimum,expires):
+                st.success("Đã tạo mã " + code)
+            else:
+                st.warning("Mã đã tồn tại. Chọn mã khác.")
+    with menu_db() as run:
+        table = voucher_table(run)
+        rows = run(f"SELECT * FROM {table} ORDER BY expires DESC,code").fetchall()
+    if not rows:
+        return
+    def status(r):
+        if r["redeemed"]:
+            return "Đã dùng"
+        if r["expires"] < mint_today().isoformat():
+            return "Hết hạn"
+        return "Đang dùng được" if r["enabled"] else "Đã khóa"
+    st.dataframe([{"Mã":r["code"],"Nguồn":"Vòng quay" if r["owner_day"] else "Admin",
+                   "Giảm":format_vnd(r["amount"]),"Tối thiểu":format_vnd(r["minimum"]),
+                   "Hết hạn":r["expires"],"Trạng thái":status(r),"Đơn":r["redeemed"] or ""} for r in rows],hide_index=True)
+    live = {r["code"]:r["enabled"] for r in rows if not r["redeemed"] and r["expires"]>=mint_today().isoformat()}
+    if live:
+        chosen = st.selectbox("Quản lý mã", list(live))
+        if st.button("Khóa mã" if live[chosen] else "Mở lại mã", key="switch_"+chosen):
+            with menu_db() as run:
+                run(f"UPDATE {table} SET enabled=%s WHERE code=%s AND redeemed IS NULL",(1-live[chosen],chosen))
+            st.rerun()
+
+
 def record_invoice(order):
     with invoice_db() as (run, table):
+        if not redeem_invoice_code(run, order):
+            return False
         run(f"INSERT INTO {table} (order_id,status,payload) VALUES (%s,%s,%s)",
             (order["order_id"], order["status"], json.dumps(order, ensure_ascii=False)))
+    return True
 
 
 def admin_invoices():
@@ -970,6 +1151,9 @@ def change_status(order, status):
 
 
 def render_invoice_html(order: dict) -> str:
+    voucher_row = ""
+    if order.get("voucher"):
+        voucher_row = f"""<div style="display:flex;justify-content:space-between;color:#078A85"><span>Voucher · {order['voucher']}</span><span>-{format_vnd(order['voucher_discount'])}</span></div>"""
     rows_html = ""
     for it in order["items"]:
         rows_html += f"""
@@ -1013,8 +1197,8 @@ def render_invoice_html(order: dict) -> str:
                 <span>{t("receipt_9")}:</span><span>{format_vnd(order['subtotal'])}</span>
             </div>
             <div style="display:flex;justify-content:space-between;color:#078A85;font-weight:600;">
-                <span>{t("receipt_10")}:</span><span>-{format_vnd(order['discount'])}</span>
-            </div>
+                <span>{t("receipt_10")}:</span><span>-{format_vnd(order.get('promo_discount',order['discount']))}</span>
+            </div>{voucher_row}
             <div style="display:flex;justify-content:space-between;">
                 <span>{t("receipt_11")}:</span><span>{format_vnd(order['shipping'])}</span>
             </div>
@@ -1862,6 +2046,7 @@ def menu_section(vi):
 def storefront_page():
     st.markdown(CARD_STYLE, unsafe_allow_html=True)
     vi = st.session_state.lang == "vi"
+    lucky_wheel()
     menu_section(vi)
     st.markdown(f'<div id="mint-cart" class="mk"><small>04 / 04 &nbsp; · &nbsp; Checkout</small>'
                 f'<strong>{t("cart_heading")}</strong></div>', unsafe_allow_html=True)
@@ -1901,6 +2086,8 @@ def storefront_page():
                     format_func=delivery_labels.get, key="mint_delivery",
                 )
                 cust_name = st.text_input(t("cust_name"), key="mint_cust_name", placeholder="Trần Thảo Vy")
+                if not st.session_state.get("mint_cust_phone") and st.session_state.get("pending_phone"):
+                    st.session_state.mint_cust_phone = st.session_state.pending_phone
                 cust_phone = st.text_input(t("cust_phone"), key="mint_cust_phone", placeholder="0909 888 777")
                 cust_address = (
                     st.text_input(t("cust_address"), key="mint_cust_address", placeholder="45 Lê Lợi, Quận 1, TP.HCM")
@@ -1908,8 +2095,20 @@ def storefront_page():
                 )
                 cust_note = st.text_input(t("cust_note"), key="mint_cust_note")
                 after_discount = totals["subtotal"] - totals["discount"]
+                if "pending_code" in st.session_state:
+                    st.session_state.checkout_code = st.session_state.pop("pending_code")
+                voucher = st.text_input(local("Mã voucher · Nhấn Enter để áp dụng|Voucher · Press Enter to apply|优惠码 · 按回车使用|Code promo · Appuyez sur Entrée"),
+                                        key="checkout_code", max_chars=24).strip().upper()
+                reduction, problem = voucher_quote(voucher, cust_phone, after_discount)
+                if problem:
+                    st.warning(problem)
+                elif voucher:
+                    st.success(f"✓ {voucher} · −{format_vnd(reduction)}")
+                if voucher and st.button(local("Bỏ mã|Remove code|移除优惠码|Retirer le code"),key="remove_code"):
+                    st.session_state.pending_code = ""
+                    st.rerun()
                 shipping_fee = 0 if delivery_option == "pickup" or after_discount >= 150000 else 20000
-                grand_total = after_discount + shipping_fee
+                grand_total = after_discount - reduction + shipping_fee
             with payment:
                 st.subheader(t("ui_1201_29"))
                 payment_labels = {"transfer": t("pay_transfer"), "cod": t("pay_cod")}
@@ -1923,20 +2122,21 @@ def storefront_page():
                 summary = [
                     (f"{t('subtotal')} ({sum(x['qty'] for x in totals['line_items'])} {local('món|items|件|articles')})", totals["subtotal"]),
                     (t("discount"), -totals["discount"]),
+                    *([(f"Voucher · {voucher}", -reduction)] if reduction else []),
                     (t("shipping_fee"), shipping_fee),
                     (t("total"), grand_total),
                 ]
                 bill = "".join(f"<div><span>{escape(label)}</span><b>{format_vnd(value)}</b></div>"
                                for label,value in summary)
                 st.markdown(f'<div class="mbill">{bill}</div>',unsafe_allow_html=True)
-                if payment_option == "transfer":
+                if payment_option == "transfer" and grand_total > 0 and not problem:
                     query = urlencode({"amount": grand_total, "addInfo": "MINT SAIGON", "accountName": bank["account_name"]})
                     qr_url = f"https://img.vietqr.io/image/{bank['bank_id']}-{bank['account_no']}-compact2.png?{query}"
                     st.info(f"{t('qr_guide')} **{format_vnd(grand_total)}**")
                     st.image(qr_url, width=230)
 
                 quote = [(line["line_key"], line["price"], line["qty"]) for line in totals["line_items"]]
-                if st.button(t("place_order"), type="primary", key=f"place_{grand_total}_{quote}", use_container_width=True):
+                if st.button(t("place_order"), type="primary", key=f"place_{grand_total}_{voucher}_{quote}", disabled=bool(problem), use_container_width=True):
                     if delivery_option == "ship" and not cust_address.strip():
                         st.warning(local("Vui lòng nhập địa chỉ giao hàng.|Enter a delivery address.|请输入送货地址。|Indiquez votre adresse."))
                     elif not cust_name.strip() or not cust_phone.strip():
@@ -1952,12 +2152,20 @@ def storefront_page():
                             "payment": "Chuyển khoản (VietQR)" if payment_option == "transfer" else "Tiền mặt",
                             "items": totals["line_items"],
                             "subtotal": totals["subtotal"],
-                            "discount": totals["discount"],
+                            "discount": totals["discount"] + reduction,
+                            "promo_discount": totals["discount"],
+                            "voucher": voucher,
+                            "voucher_discount": reduction,
                             "shipping": shipping_fee,
                             "total": grand_total,
                             "status": "Chờ xác nhận",
                         }
-                        record_invoice(new_order)
+                        if not record_invoice(new_order):
+                            st.error(local("Mã vừa hết hiệu lực. Bỏ mã hoặc nhập mã khác.|Code unavailable. Remove it or try another.|优惠码已失效。|Code indisponible. Retirez-le ou changez de code."))
+                            st.stop()
+                        st.session_state.pop("pending_phone", None)
+                        if st.session_state.get("wheel_result", (None,None,None))[2] == voucher:
+                            st.session_state.pop("wheel_result",None)
                         st.session_state.last_invoice = new_order
                         st.session_state.cart = {}
                         st.session_state.cup_choices = {}
@@ -2240,9 +2448,11 @@ def admin_page():
     orders = admin_invoices()
     with st.container(key="mint_connection"):
         storage_check()
-    tab_orders, tab_menu, tab_settings, tab_sales = st.tabs(
-        ["Đơn hàng", "Thực đơn", "Cài đặt", "Doanh thu"]
+    tab_orders, tab_menu, tab_settings, tab_sales, tab_codes = st.tabs(
+        ["Đơn hàng", "Thực đơn", "Cài đặt", "Doanh thu", "Voucher"]
     )
+    with tab_codes:
+        manage_vouchers()
     with tab_sales:
         render_sales(orders)
 
@@ -2257,7 +2467,7 @@ def admin_page():
         m1, m2, m3 = st.columns(3)
         m1.metric("Doanh thu đơn hoàn thành", format_vnd(total_rev))
         m2.metric("Tổng số đơn hàng", f"{len(orders)} đơn")
-        m3.metric("Tổng ưu đãi Mua 2 Tặng 1", format_vnd(total_disc))
+        m3.metric("Tổng giảm giá", format_vnd(total_disc))
 
         st.divider()
         status_filter = st.selectbox("Lọc đơn theo trạng thái", ["Tất cả", "Chờ xác nhận", "Đang pha chế", "Đang giao", "Hoàn thành", "Đã hủy"])
