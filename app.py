@@ -948,6 +948,7 @@ import hashlib
 import secrets
 import re
 
+WHEEL_MIN = 100000
 PRIZES = (5000, 10000, 5000, 15000, 5000, 10000, 5000, 20000)
 
 
@@ -999,8 +1000,9 @@ def voucher_quote(code, phone, subtotal):
                   (code, mint_today().isoformat())).fetchone()
     if not row or (row["owner_day"] and row["owner_day"] != spin_owner(phone)):
         return 0, local("Mã không khả dụng. Kiểm tra mã và số điện thoại đã quay.|Check your code and spin phone number.|请核对优惠码及手机号。|Vérifiez le code et le numéro de téléphone.")
-    if subtotal < row["minimum"]:
-        return 0, local("Đơn sau ưu đãi cần đạt |Minimum after promotions |优惠后最低金额 |Minimum après remises ") + format_vnd(row["minimum"])
+    minimum = max(row["minimum"], WHEEL_MIN if row["owner_day"] else 0)
+    if subtotal < minimum:
+        return 0, local("Đơn sau ưu đãi cần đạt |Minimum after promotions |优惠后最低金额 |Minimum après remises ") + format_vnd(minimum)
     return min(row["amount"], subtotal), ""
 
 
@@ -1012,30 +1014,62 @@ def redeem_invoice_code(run, order):
     base = order["subtotal"] - order["promo_discount"]
     amount = order["voucher_discount"]
     return run(f"""UPDATE {table} SET redeemed=%s WHERE code=%s AND enabled=1 AND redeemed IS NULL
-                   AND expires>=%s AND minimum<=%s AND (owner_day IS NULL OR owner_day=%s)
+                   AND expires>=%s AND minimum<=%s AND (owner_day IS NULL OR (owner_day=%s AND %s>=%s))
                    AND (CASE WHEN amount<%s THEN amount ELSE %s END)=%s""",
-               (order["order_id"], code, mint_today().isoformat(), base, spin_owner(order["phone"]),
+               (order["order_id"], code, mint_today().isoformat(), base, spin_owner(order["phone"]), base, WHEEL_MIN,
                 base, base, amount)).rowcount == 1
 
 
 def wheel_art(index, animate):
-    slices = []
+    import math
+    prizes = []
+    colors = ("#9de9d9", "#4c2a20", "#ffefcd", "#087467")
     for i, prize in enumerate(PRIZES):
-        bg = ("#b1eee1", "#44291e", "#fff1d9", "#00776d")[i%4]
-        fg = "#fff9ec" if i%2 else "#34201b"
-        slices.append(f'<g transform="rotate({45*i} 160 160)"><path d="M160 160 L105.66 28.81 A142 142 0 0 1 214.34 28.81 Z" fill="{bg}" stroke="#fff6e6" stroke-width="1.5"/>'
-                      f'<text x="160" y="71" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="{fg}">{prize//1000}K</text>'
-                      f'<circle cx="160" cy="34" r="3" fill="{fg}"/></g>')
-    angle = 1800 - 45*index
-    motion = "animation:mintRoll 3.2s cubic-bezier(.13,.65,.12,1) both;" if animate else ""
-    return f"""<style>@keyframes mintRoll{{from{{transform:rotate(0deg)}}to{{transform:rotate({angle}deg)}}}}
-    @media(prefers-reduced-motion:reduce){{.mint-prizes{{animation:none!important}}}}</style>
-    <svg viewBox="0 0 320 320" style="display:block;width:min(100%,310px);margin:auto" aria-hidden="true">
-    <circle cx="160" cy="160" r="152" fill="#372119"/><circle cx="160" cy="160" r="147" fill="#f5cd87"/>
-    <g class="mint-prizes" style="transform-origin:160px 160px;transform:rotate({angle}deg);{motion}">{''.join(slices)}</g>
-    <circle cx="160" cy="160" r="41" fill="#fff9ec" stroke="#40291e" stroke-width="4"/>
-    <text x="160" y="167" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="23" fill="#352019">mint.sg</text>
-    <path d="M145 5 Q160 0 175 5 L160 39 Z" fill="#e25943" stroke="#fff9ef" stroke-width="2"/></svg>"""
+        ink = "#fff6dc" if i % 2 else "#382017"
+        prizes.append(f"""<g transform="rotate({45*i} 180 180)" fill="{ink}" text-anchor="middle">
+        <path d="M180 180 L125.66 48.81 A142 142 0 0 1 234.34 48.81 Z" fill="{colors[i%4]}" stroke="#f6d08c" stroke-width="2"/>
+        <text x="180" y="94" font-family="Arial,sans-serif" font-size="27" font-weight="900">{prize//1000}K</text>
+        <path d="M180 104q1 7 7 7-6 0-7 7-1-7-7-7 6 0 7-7"/>
+        <circle cx="180" cy="56" r="2.7"/><circle cx="171" cy="56" r="1.2"/><circle cx="189" cy="56" r="1.2"/></g>""")
+    bulbs = "".join(f'<g transform="rotate({11.25*i} 180 180)"><circle cy="25" cx="180" r="7" fill="#e8a455" opacity=".32"/><circle class="lamp" cx="180" cy="25" r="4.2" style="animation-delay:-{i%4*.31}s"/></g>' for i in range(32))
+    burst = []
+    if animate:
+        for i in range(48):
+            theta = math.tau*i/48
+            dx,dy = math.cos(theta)*(145+i%5*21),math.sin(theta)*(140+i%7*14)
+            color = ("#039784","#ffbf49","#fa7856","#6ee9c8","#ffe5ac")[i%5]
+            burst.append(f'<rect x="177" y="176" width="5" height="10" rx="1" fill="{color}" class="pop" style="--x:{dx:.1f}px;--y:{dy:.1f}px;animation-delay:{3.35+i%5*.06}s"/>')
+    angle = 2160-index*45
+    return f"""<style>
+    body{{margin:0;overflow:hidden}}
+    svg{{display:block;width:min(100%,100vh,360px);margin:auto;overflow:visible}}
+    .disk{{transform-origin:180px 180px;transform:rotate({angle}deg)}}
+    .roll .disk{{animation:roll 3.4s cubic-bezier(.14,.62,.13,1) both}}
+    @keyframes roll{{0%{{transform:rotate(0)}}96%{{transform:rotate({angle+2}deg)}}100%{{transform:rotate({angle}deg)}}}}
+    .lamp{{fill:#fff4bd;animation:glow 1.24s ease-in-out infinite}}
+    @keyframes glow{{50%{{fill:#ffad53;opacity:.45}}}}
+    .pop{{opacity:0;transform-origin:center;transform-box:fill-box;animation:burst 1.55s ease-out both}}
+    @keyframes burst{{0%{{opacity:0}}8%,60%{{opacity:1}}65%{{transform:translate(var(--x),var(--y)) rotate(400deg)}}100%{{opacity:0;transform:translate(var(--x),calc(var(--y) + 115px)) rotate(730deg)}}}}
+    .mascot{{transform-origin:180px 180px;animation:nod 3s ease-in-out infinite}}
+    @keyframes nod{{50%{{transform:rotate(-9deg)}}}}
+    @media(prefers-reduced-motion:reduce){{svg *{{animation:none!important}}}}
+    </style><svg class="{'roll' if animate else ''}" viewBox="0 0 360 360" aria-hidden="true">
+    <defs><linearGradient id="gold" x1="0" y1="0" x2=".35" y2="1"><stop stop-color="#fff2ae"/><stop offset=".38" stop-color="#d8923a"/><stop offset=".65" stop-color="#ffe7a0"/><stop offset="1" stop-color="#b96b23"/></linearGradient>
+    <radialGradient id="shine"><stop offset=".28" stop-color="#281000" stop-opacity=".19"/><stop offset=".54" stop-color="#fff" stop-opacity="0"/><stop offset=".96" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#532900" stop-opacity=".2"/></radialGradient></defs>
+    <circle cx="180" cy="184" r="169" fill="#5a3123"/><circle cx="180" cy="180" r="168" stroke="#45271a" stroke-width="2" fill="url(#gold)"/>
+    <circle cx="180" cy="180" r="163" fill="#382219"/>{bulbs}
+    <circle cx="180" cy="180" r="146" fill="url(#gold)"/>
+    <g class="disk">{''.join(prizes)}</g><circle cx="180" cy="180" r="142" fill="url(#shine)"/>
+    <circle cx="180" cy="182" r="52" fill="#412417"/><circle cx="180" cy="180" r="49" fill="url(#gold)"/>
+    <circle cx="180" cy="180" r="43" fill="#fff7df" stroke="#44251b" stroke-width="2"/>
+    <g class="mascot" stroke="#392019" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M150 179Q150 159 169 155L164 149L177 153L182 147L185 153Q207 155 210 177Q210 195 180 195Q150 195 150 179Z" fill="white"/>
+    <g fill="#392019" stroke="none"><ellipse cx="163" cy="174" rx="11" ry="8" transform="rotate(-28 163 174)"/><ellipse cx="197" cy="174" rx="11" ry="8" transform="rotate(28 197 174)"/><ellipse cx="180" cy="179" rx="4.5" ry="3.2"/></g>
+    <path d="M159 173q4 5 9-1M192 172q4 6 9 1" stroke="white" fill="none"/><path d="M174 185q6 5 12 0" fill="none"/></g>
+    <text x="180" y="208" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="bold" font-size="14" fill="#402318">mint.sg</text>
+    <path d="M161 20a19 19 0 1 1 38 0L180 54Z" fill="#442219"/>
+    <path d="M164 20a16 16 0 1 1 32 0L180 48Z" fill="#f06d4d" stroke="#ffdf9a" stroke-width="2"/>
+    <circle cx="180" cy="19" r="7" fill="#fff2c4"/>{''.join(burst)}</svg>"""
 
 
 def wheel_launcher():
@@ -1055,12 +1089,13 @@ def lucky_wheel():
     left, right = st.columns([1,1.3], vertical_alignment="center")
     with right:
         st.subheader(local("Quay là có quà!|Every spin wins!|每次都有奖！|Un cadeau à chaque tour !"))
-        st.caption(local("Mỗi số di động Việt Nam quay 1 lần/ngày. Mã dùng 1 lần với số đã quay, đến hết hôm nay (giờ Việt Nam). Đơn từ 50.000đ sau ưu đãi, chưa tính phí giao hàng. Nhớ lưu mã trước khi rời trang.|One spin per Vietnamese mobile number daily. Redeem once with that number today (Vietnam time). Minimum 50,000₫ after offers, before shipping. Save your code.|越南手机号每天一次。当日用同一号码核销一次。优惠后满50,000₫，不含运费。请保存优惠码。|Un tour par numéro mobile vietnamien par jour. Code à usage unique valable aujourd’hui avec le même numéro. Minimum 50 000₫ après remise, hors livraison. Gardez le code."))
+        reward = st.empty()
+        st.caption(local("Mỗi số điện thoại được quay 1 lần/ngày. Mã dùng 1 lần với số đã quay, đến hết ngày. Đơn từ 100.000đ sau ưu đãi, chưa tính phí giao hàng. Nhớ lưu mã trước khi rời trang.|Each phone number gets one spin per day. Use your code once with the same number by the end of the day. Minimum 100,000₫ after discounts, before delivery. Save your code before leaving.|每个手机号每天可转一次。优惠码仅限当天用同一号码使用一次。优惠后满100,000₫可用，不含配送费。离开前请保存优惠码。|Un tour par numéro par jour. Code valable une fois avec le même numéro jusqu’à la fin de la journée. Minimum de 100 000₫ après remises, hors livraison. Enregistrez votre code avant de partir."))
         if "wheel_phone" not in state:
             state.wheel_phone = state.get("mint_cust_phone","")
         with st.form("spin_form"):
             phone = st.text_input(t("cust_phone"), key="wheel_phone", max_chars=20)
-            clicked = st.form_submit_button(local("Quay ngay|Spin now|开始|Tourner"), type="primary")
+            clicked = st.form_submit_button(local("Quay ngay|Spin now|开始|Tourner"), type="primary", use_container_width=True)
     animate = False
     if clicked:
         owner = spin_owner(phone)
@@ -1069,7 +1104,7 @@ def lucky_wheel():
         else:
             index = secrets.randbelow(len(PRIZES))
             code = "MINT" + secrets.token_hex(5).upper()
-            if issue_voucher(code, owner, PRIZES[index], 50000, today):
+            if issue_voucher(code, owner, PRIZES[index], WHEEL_MIN, today):
                 result = state.wheel_result = (today, index, code)
                 state.pending_code = code
                 state.pending_phone = phone.strip()
@@ -1077,14 +1112,14 @@ def lucky_wheel():
             else:
                 right.info(local("Số này đã quay hôm nay. Hẹn bạn ngày mai!|Already played today. Try tomorrow!|今天已转过，请明天再来。|Déjà joué aujourd’hui. À demain !"))
     with left:
-        components.html("<style>body{margin:0}</style>" + wheel_art(result[1] if result else 0, animate),height=314)
+        components.html("<style>body{margin:0}</style>" + wheel_art(result[1] if result else 0, animate),height=361)
     if result:
         if animate:
             import time
-            time.sleep(3.2)
+            time.sleep(3.45)
         _, index, code = result
-        right.success(f"🎉 {format_vnd(PRIZES[index])} · {code}")
-        if right.button(local("Dùng mã này|Use code|使用优惠码|Utiliser le code"), key="apply_spin"):
+        reward.html(f'<div style="background:#d8f6ec;color:#362119;border-radius:16px;border:1px dashed #08776d;padding:13px;text-align:center"><div style="font:bold 29px Georgia;color:#006b5c">✦ {format_vnd(PRIZES[index])} ✦</div><div style="font:bold 17px monospace;letter-spacing:1px;user-select:all;margin-top:6px">{code}</div></div>')
+        if right.button(local("Dùng mã này|Use code|使用优惠码|Utiliser le code"), key="apply_spin", type="primary", use_container_width=True):
             state.pending_code = code
             st.rerun()
 
@@ -1119,7 +1154,7 @@ def manage_vouchers():
             return "Hết hạn"
         return "Đang dùng được" if r["enabled"] else "Đã khóa"
     st.dataframe([{"Mã":r["code"],"Nguồn":"Vòng quay" if r["owner_day"] else "Admin",
-                   "Giảm":format_vnd(r["amount"]),"Tối thiểu":format_vnd(r["minimum"]),
+                   "Giảm":format_vnd(r["amount"]),"Tối thiểu":format_vnd(max(r["minimum"], WHEEL_MIN if r["owner_day"] else 0)),
                    "Hết hạn":r["expires"],"Trạng thái":status(r),"Đơn":r["redeemed"] or ""} for r in rows],hide_index=True)
     live = {r["code"]:r["enabled"] for r in rows if not r["redeemed"] and r["expires"]>=mint_today().isoformat()}
     if live:
@@ -2961,6 +2996,15 @@ def main():
 .st-key-mint_collection button[aria-pressed=true]{background:#91e2d7!important;border-color:#006d62!important}
 .st-key-mint_collection button[aria-pressed=true] p{color:#241710!important}
 .st-key-mint_shop .mint-product img[alt$="Cookie"],.st-key-mint_shop .mint-product img[alt$="Brownie"],.st-key-mint_shop .mint-product img[alt$="Muffin"],.st-key-mint_shop .mint-product img[alt$="Cake"]{padding:11%}
+[role=dialog]:has(.st-key-wheel_phone){background:linear-gradient(140deg,#e2faf0,#fffaf1 51%,#ffefd9)!important}
+[role=dialog]:has(.st-key-wheel_phone) [data-testid=stForm]{background:#ffffff91;border:1px solid #c2dcd2;border-radius:18px;padding:14px}
+[role=dialog]:has(.st-key-wheel_phone) button[kind*=primary]{border:0!important;border-radius:22px!important;background:#006f63!important;box-shadow:0 3px 0 #004e42}
+[role=dialog]:has(.st-key-wheel_phone) button[kind*=primary] p{color:#fff!important;-webkit-text-fill-color:#fff!important}
+[role=dialog]:has(.st-key-wheel_phone) [data-testid=stCaptionContainer] p{color:#49362d!important;line-height:1.55}
+@media(max-width:640px){[role=dialog]:has(.st-key-wheel_phone) iframe{height:min(72vw,280px)!important}}
+@media(prefers-reduced-motion:no-preference){
+@keyframes mintTease{0%,75%,100%{transform:rotate(0)}82%{transform:rotate(26deg)}91%{transform:rotate(-18deg)}}
+.st-key-mint_lucky_corner button:not(:hover)::before{animation:mintTease 5s ease-in-out infinite}}
 .st-key-mint_lucky_corner{
  position:fixed!important;left:max(18px,env(safe-area-inset-left,0px))!important;
  bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;z-index:990;
