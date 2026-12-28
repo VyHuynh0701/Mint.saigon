@@ -833,6 +833,218 @@ def show_saved_price():
         st.warning(t("ui_316_19"))
 
 
+# Finance data stays separate from menu prices and customer receipts.
+DEFAULT_DEAL = dict(enabled=True, happy=True, start=14, end=16)
+
+
+def finance_table(run):
+    pg = bool(get_secret("SUPABASE_DB_URL"))
+    table = "mint.shop_finance" if pg else "mint_shop_finance"
+    exists = (run("SELECT to_regclass('mint.shop_finance') AS v").fetchone()["v"] if pg else
+              run("SELECT name FROM sqlite_master WHERE name='mint_shop_finance'").fetchone())
+    if not exists:
+        run(f"CREATE TABLE IF NOT EXISTS {table} (ref TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+        if pg:
+            run(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
+            run(f"REVOKE ALL ON {table} FROM PUBLIC, anon, authenticated")
+    return table
+
+
+def read_finance(prefix):
+    with menu_db() as run:
+        table = finance_table(run)
+        rows = run(f"SELECT ref,payload FROM {table} WHERE ref LIKE %s", (prefix+"%",)).fetchall()
+    return {r["ref"][len(prefix):]:json.loads(r["payload"]) for r in rows}
+
+
+def save_finance(ref, data):
+    if not st.session_state.get("admin_authenticated"):
+        st.stop()
+    with menu_db() as run:
+        table = finance_table(run)
+        run(f"""INSERT INTO {table} (ref,payload) VALUES (%s,%s)
+                ON CONFLICT(ref) DO UPDATE SET payload=excluded.payload""", (ref,json.dumps(data)))
+    st.session_state.finance_saved = True
+    st.rerun()
+
+
+def deal_rate(deal, hour):
+    if not deal["enabled"]:
+        return 0
+    return 100 if deal["happy"] and deal["start"] <= hour < deal["end"] else 50
+
+
+def deal_title(rate):
+    return local("Mua 2 tặng 1|Buy 2, get 1 free|买二送一|Deux achetées, une offerte" if rate == 100 else
+                 "Giảm 50% ly thứ ba|50% off the third drink|第三杯半价|Troisième boisson à −50 %")
+
+
+def deal_form():
+    d = st.session_state.deal
+    with st.form("deal_form"):
+        enabled = st.toggle(ui("Bật giảm 50% ly thứ ba", "Enable 50% off the third drink"), value=d["enabled"])
+        happy = st.checkbox(ui("Thay bằng Mua 2 tặng 1 trong giờ thấp điểm", "Upgrade to buy 2, get 1 free during off-peak hours"), value=d["happy"])
+        a,b = st.columns(2)
+        start = a.number_input(ui("Từ giờ (Việt Nam)", "Start hour (Vietnam)"),0,23,d["start"])
+        end = b.number_input(ui("Đến trước giờ", "End hour (exclusive)"),1,24,d["end"])
+        st.caption(ui("Chọn ưu đãi lớn hơn giữa giảm giá ly và voucher. Miễn phí giao hàng tối đa 20.000₫ từ 150.000₫ sau giảm giá.",
+                      "The larger of the drink discount and voucher applies. Delivery up to 20,000₫ is covered from 150,000₫ after discounts."))
+        if st.form_submit_button(ui("Lưu ưu đãi", "Save promotion")):
+            if end <= start:
+                st.error(ui("Giờ kết thúc phải sau giờ bắt đầu.", "End hour must be later than start hour."))
+            else:
+                save_finance("deal:main",dict(enabled=enabled,happy=happy,start=start,end=end))
+
+
+def default_costs(item):
+    if item["category"] != "bakes":
+        return dict(S=15000,M=18000,L=22000)
+    return {"piece":11000 if item["id"] in ("bake_chip","bake_double") else 14000}
+
+
+def snapshot_costs(order, costs):
+    extras = costs.get("extras", {})
+    total = 0
+    for line in order["items"]:
+        opt = line.get("options") or {}
+        kind = "piece" if opt.get("bake") or line["category"] == "bakes" else opt.get("size","M")
+        base = costs.get("item:"+line["id"],{}).get(kind, default_costs(line)[kind])
+        unit = base + sum(extras.get(k,TOPPINGS[k][0]) for k in opt.get("extras",[]))
+        line["unit_cost"] = unit
+        total += unit * line["qty"]
+    order["estimated_cost"] = total
+
+
+def cost_editor():
+    costs = read_finance("cost:")
+    st.subheader(ui("Giá vốn từng món", "Cost management"))
+    st.caption(ui("Nhập chi phí nguyên liệu và bao bì cho một phần. Các số có sẵn là mục tiêu. Topping mặc định hòa vốn. Chỉ áp dụng cho đơn mới.",
+                  "Enter ingredients and packaging per unit. Initial values are targets. Toppings default to break-even. Changes apply to future orders only."))
+    menu = {m["id"]:m for m in st.session_state.menu}
+    if menu:
+        uid = st.selectbox(ui("Tên món", "Product"),list(menu),format_func=lambda k:item_name(menu[k]),key="cost_product")
+        item = menu[uid]
+        amounts = default_costs(item)
+        ref = "item:"+uid
+        with st.form("cost_"+uid):
+            adjusted = {}
+            for col,size in zip(st.columns(len(amounts)), amounts):
+                price = item["price"] + SIZES.get(size,0)
+                label = ui("Mỗi bánh","Per piece") if size=="piece" else size
+                adjusted[size] = col.number_input(label+" · "+format_vnd(price),0,100000000,
+                    costs.get(ref,{}).get(size,amounts[size]),step=500,key=f"unit_{uid}_{size}")
+            if st.form_submit_button(ui("Lưu giá vốn", "Save costs")):
+                save_finance("cost:"+ref,adjusted)
+    with st.expander(ui("Giá vốn topping", "Topping costs")):
+        with st.form("extra_costs"):
+            extra = {k:st.number_input(local(name),0,100000000,costs.get("extras",{}).get(k,price),step=500,key="cost_"+k)
+                     for k,(price,name) in TOPPINGS.items()}
+            if st.form_submit_button(ui("Lưu topping","Save topping costs")):
+                save_finance("cost:extras",extra)
+    rows = []
+    for uid,m in menu.items():
+        saved = costs.get("item:"+uid,{})
+        for size,default in default_costs(m).items():
+            price = m["price"] + SIZES.get(size,0)
+            cost = saved.get(size,default)
+            rows.append({ui("Món","Item"):item_name(m),"Size":size if size!="piece" else "—",
+                         ui("Giá bán","Price"):price,ui("Vốn","Cost"):cost,ui("Lãi trước ưu đãi","Gross profit before discounts"):price-cost,
+                         ui("Biên lãi","Margin"):margin_label(price-cost,price),
+                         ui("Nguồn","Source"):ui("Đã nhập","Entered") if size in saved else ui("Mục tiêu","Target")})
+    st.dataframe(rows, hide_index=True)
+
+
+EXPENSES = [("rent","Tiền thuê","Rent"),("pay","Lương","Payroll"),("utilities","Điện nước","Utilities"),
+            ("marketing","Marketing","Marketing"),("other","Khác","Other")]
+
+
+def expense_editor():
+    st.subheader(ui("Chi phí vận hành", "Operating expenses"))
+    st.caption(ui("Lưu tổng chi phí cho ngày hoặc tháng đã chọn. Chi phí tháng chia đều theo ngày và cộng với khoản riêng từng ngày. Tránh nhập trùng giá vốn và phí giao hàng đã hỗ trợ.",
+                  "Save totals for a day or month. Monthly costs are spread over all calendar days, plus any daily entries. Do not repeat product costs or delivery subsidies."))
+    monthly = st.radio(ui("Ghi theo","Record by"),[True,False],format_func=lambda x:ui("Tháng","Month") if x else ui("Ngày","Day"),horizontal=True)
+    day = st.date_input(ui("Chọn ngày trong kỳ","Select a date in the period"),mint_today(),format="DD/MM/YYYY")
+    key = day.strftime("%Y-%m" if monthly else "%Y-%m-%d")
+    data = read_finance("expense:").get(key,{})
+    st.markdown(f"**{key} · {format_vnd(sum(data.values()))}**")
+    with st.form("expense_"+key):
+        cols = st.columns(2)
+        values = {k:cols[i%2].number_input(ui(vi,en)+" (₫)",0,100000000000,data.get(k,0),step=10000,key=key+k)
+                  for i,(k,vi,en) in enumerate(EXPENSES)}
+        if st.form_submit_button(ui("Lưu tổng chi phí","Save expense totals")):
+            save_finance("expense:"+key, values)
+
+
+def expense_for(date, data):
+    from calendar import monthrange
+    n = monthrange(date.year,date.month)[1]
+    month = sum(data.get(date.strftime("%Y-%m"),{}).values())
+    return sum(data.get(date.isoformat(),{}).values()) + month//n + int(date.day <= month%n)
+
+
+def operating_results(days, expenses):
+    for date,v in days.items():
+        v["expenses"] = expense_for(date,expenses)
+        v["result"] = v["profit"] - v["subsidy"] - v["expenses"]
+
+
+def profit_panel(totals, days):
+    from math import ceil
+    contribution = totals["profit"] - totals["subsidy"]
+    expenses = totals["expenses"]
+    result = totals["result"]
+    a,b,c = st.columns(3)
+    a.metric(ui("Chi phí vận hành","Operating expenses"),format_vnd(expenses))
+    b.metric(ui("Lãi ròng ước tính","Estimated net profit"),format_vnd(result))
+    c.metric(ui("Biên lãi ròng","Net margin"),margin_label(result,totals["net"]))
+    st.caption(ui("Đã trừ hỗ trợ giao hàng ","Delivery subsidies deducted · ")+format_vnd(totals["subsidy"]))
+    if not expenses:
+        st.info(ui("Chưa có chi phí vận hành trong kỳ. Nhập ở mục Chi phí để tính lãi ròng và điểm hòa vốn.",
+                   "No operating costs recorded for this period. Enter expenses to estimate net profit and break-even."))
+    elif contribution > 0 and totals["net"] > 0:
+        revenue = format_vnd(ceil(expenses*totals["net"]/contribution))
+        count = ceil(expenses*totals["count"]/contribution)
+        st.info(ui(f"Hòa vốn trong kỳ với khoảng {revenue} doanh thu hoặc {count} đơn nếu cơ cấu đơn giữ nguyên.",
+                   f"Estimated break-even for this period is {revenue} in sales or {count} orders at the same sales mix."))
+    else:
+        st.info(ui("Chưa đủ lãi đóng góp dương để ước tính hòa vốn.", "Break-even requires a positive contribution from sales."))
+    if result < 0:
+        st.error(ui("Lỗ trong kỳ · ","Period loss · ")+format_vnd(-result))
+    if totals["losses"]:
+        st.warning(ui(f'{totals["losses"]} đơn lỗ sau hỗ trợ giao hàng.', f'{totals["losses"]} orders lost money after delivery subsidies.'))
+    if not totals["count"]:
+        st.dataframe([{ui("Ngày","Date"):d.isoformat(),ui("Chi phí","Expenses"):v["expenses"],ui("Lãi ròng","Net profit"):v["result"]}
+                      for d,v in days.items() if v["expenses"]], hide_index=True)
+
+
+def line_results(order):
+    # Attribute cup discounts to the cheapest eligible units and vouchers pro rata.
+    items = order["items"]
+    gross = [i["qty"]*i["price"] for i in items]
+    costs = [i["qty"]*i["unit_cost"] if "unit_cost" in i else estimate_cost([i]) for i in items]
+    if not items:
+        return
+    costs[-1] += order_profit(order)[1] - sum(costs)
+    discounts = [i.get("line_promo",0) for i in items]
+    remaining = order["discount"] - sum(discounts)
+    base = sum(gross)
+    for i,amount in enumerate(gross):
+        share = remaining * amount // base if base else 0
+        base -= amount
+        remaining -= share
+        yield items[i], amount - discounts[i] - share, costs[i]
+
+
+def product_profit(ranked):
+    st.markdown(ui("#### Lãi gộp theo món","#### Gross profit by product"))
+    st.caption(ui("Xếp theo tổng lãi. Voucher và ưu đãi đơn cũ phân bổ theo giá bán. Chưa trừ vận hành và giao hàng.",
+                  "Ranked by total gross profit. Vouchers and legacy discounts are allocated by sales value. Excludes overhead and delivery."))
+    st.dataframe([{ui("Món","Item"):r["name"],ui("Số lượng","Qty"):r["qty"],ui("Doanh thu","Net sales"):r["sales"],
+                   ui("Giá vốn","Cost"):r["cost"],ui("Lãi gộp","Gross profit"):r["sales"]-r["cost"],
+                   ui("Biên lãi","Margin"):margin_label(r["sales"]-r["cost"],r["sales"])}
+                  for r in sorted(ranked,key=lambda r:r["cost"]-r["sales"])],hide_index=True)
+
+
 def init_state():
     if st.session_state.get("lang") not in LANGUAGES:
         st.session_state.lang = "en"
@@ -849,8 +1061,9 @@ def init_state():
         if product_id(key) not in available:
             st.session_state.cup_choices.pop(key, None)
             del st.session_state.cart[key]
-    if "promo_active" not in st.session_state:
-        st.session_state.promo_active = True
+    st.session_state.deal = read_finance("deal:").get("main", DEFAULT_DEAL)
+    st.session_state.deal_rate = deal_rate(st.session_state.deal, datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).hour)
+    st.session_state.promo_active = bool(st.session_state.deal_rate)
     if "bank_info" not in st.session_state:
         st.session_state.bank_info = {
             "bank_id": "MB",
@@ -1009,9 +1222,9 @@ def calculate_cart_totals():
             line_total = unit * qty
             subtotal += line_total
             if item.get("category") != "bakes":
-                unit_prices.extend([drink_price] * qty)
+                unit_prices.extend([(drink_price,len(line_items))] * qty)
             line_items.append({
-                "id": item_id, "line_key": key, "options": options,
+                "id": item_id, "category":item["category"], "line_key": key, "options": options,
                 "details": details(options), "base_price": drink_price,
                 "name": item["name"], "names": item.get("names", {}),
                 "qty": qty,
@@ -1021,7 +1234,12 @@ def calculate_cart_totals():
 
     total_cups = len(unit_prices)
     free_cups = (total_cups // 3) if st.session_state.promo_active else 0
-    discount = sum(sorted(unit_prices)[:free_cups]) if free_cups > 0 else 0
+    discount = 0
+    for price,index in sorted(unit_prices)[:free_cups]:
+        saving = price * st.session_state.deal_rate // 100
+        line = line_items[index]
+        line["line_promo"] = line.get("line_promo",0) + saving
+        discount += saving
 
     return {
         "line_items": line_items,
@@ -1055,7 +1273,30 @@ import secrets
 import re
 
 WHEEL_MIN = 100000
-PRIZES = (5000, 10000, 5000, 15000, 5000, 10000, 5000, 20000)
+PRIZES = (5,10,5,15,5,10,5,15)
+
+
+def voucher_value(row, subtotal):
+    # Old wheel amounts are in VND (5000+). Only new wheel prizes store percentage points.
+    if row["owner_day"] and row["amount"] in PRIZES:
+        return min(20000, subtotal * row["amount"] // 100)
+    return min(row["amount"],subtotal)
+
+
+def mint_checkout(totals, voucher, phone, delivery):
+    reduction, problem = voucher_quote(voucher, phone, totals["subtotal"])
+    promo = totals["discount"]
+    if reduction > promo:
+        promo = 0
+        for line in totals["line_items"]:
+            line["line_promo"] = 0
+    else:
+        reduction = 0
+        voucher = ""
+    net = totals["subtotal"] - promo - reduction
+    delivery_cost = 20000 if delivery == "ship" else 0
+    subsidy = min(20000,delivery_cost) if net >= 150000 else 0
+    return promo,voucher,reduction,problem,delivery_cost-subsidy,subsidy
 
 
 def mint_today():
@@ -1108,8 +1349,8 @@ def voucher_quote(code, phone, subtotal):
         return 0, local("Mã không khả dụng. Kiểm tra mã và số điện thoại đã quay.|Check your code and spin phone number.|请核对优惠码及手机号。|Vérifiez le code et le numéro de téléphone.")
     minimum = max(row["minimum"], WHEEL_MIN if row["owner_day"] else 0)
     if subtotal < minimum:
-        return 0, local("Đơn sau ưu đãi cần đạt |Minimum after promotions |优惠后最低金额 |Minimum après remises ") + format_vnd(minimum)
-    return min(row["amount"], subtotal), ""
+        return 0, local("Giá trị món tối thiểu |Minimum item subtotal |商品最低金额 |Sous-total minimum ") + format_vnd(minimum)
+    return voucher_value(row,subtotal), ""
 
 
 def redeem_invoice_code(run, order):
@@ -1117,13 +1358,17 @@ def redeem_invoice_code(run, order):
     if not code:
         return True
     table = voucher_table(run)
-    base = order["subtotal"] - order["promo_discount"]
-    amount = order["voucher_discount"]
+    if order["promo_discount"]:
+        return False
+    base = order["subtotal"]
+    row = run(f"SELECT * FROM {table} WHERE code=%s",(code,)).fetchone()
+    if not row or voucher_value(row,base) != order["voucher_discount"]:
+        return False
     return run(f"""UPDATE {table} SET redeemed=%s WHERE code=%s AND enabled=1 AND redeemed IS NULL
                    AND expires>=%s AND minimum<=%s AND (owner_day IS NULL OR (owner_day=%s AND %s>=%s))
-                   AND (CASE WHEN amount<%s THEN amount ELSE %s END)=%s""",
+                   AND amount=%s""",
                (order["order_id"], code, mint_today().isoformat(), base, spin_owner(order["phone"]), base, WHEEL_MIN,
-                base, base, amount)).rowcount == 1
+                row["amount"])).rowcount == 1
 
 
 def wheel_art(index, animate):
@@ -1134,7 +1379,7 @@ def wheel_art(index, animate):
         ink = "#fff6dc" if i % 2 else "#382017"
         prizes.append(f"""<g transform="rotate({45*i} 180 180)" fill="{ink}" text-anchor="middle">
         <path d="M180 180 L125.66 48.81 A142 142 0 0 1 234.34 48.81 Z" fill="{colors[i%4]}" stroke="#f6d08c" stroke-width="2"/>
-        <text x="180" y="94" font-family="Arial,sans-serif" font-size="27" font-weight="900">{prize//1000}K</text>
+        <text x="180" y="94" font-family="Arial,sans-serif" font-size="27" font-weight="900">{prize}%</text>
         <path d="M180 104q1 7 7 7-6 0-7 7-1-7-7-7 6 0 7-7"/>
         <circle cx="180" cy="56" r="2.7"/><circle cx="171" cy="56" r="1.2"/><circle cx="189" cy="56" r="1.2"/></g>""")
     bulbs = "".join(f'<g transform="rotate({11.25*i} 180 180)"><circle cy="25" cx="180" r="7" fill="#e8a455" opacity=".32"/><circle class="lamp" cx="180" cy="25" r="4.2" style="animation-delay:-{i%4*.31}s"/></g>' for i in range(32))
@@ -1196,7 +1441,7 @@ def lucky_wheel():
     with right:
         st.subheader(local("Quay là có quà!|Every spin wins!|每次都有奖！|Un cadeau à chaque tour !"))
         reward = st.empty()
-        st.caption(local("Mỗi số điện thoại được quay 1 lần/ngày. Mã dùng 1 lần với số đã quay, đến hết ngày. Đơn từ 100.000đ sau ưu đãi, chưa tính phí giao hàng. Nhớ lưu mã trước khi rời trang.|Each phone number gets one spin per day. Use your code once with the same number by the end of the day. Minimum 100,000₫ after discounts, before delivery. Save your code before leaving.|每个手机号每天可转一次。优惠码仅限当天用同一号码使用一次。优惠后满100,000₫可用，不含配送费。离开前请保存优惠码。|Un tour par numéro par jour. Code valable une fois avec le même numéro jusqu’à la fin de la journée. Minimum de 100 000₫ après remises, hors livraison. Enregistrez votre code avant de partir."))
+        st.caption(local("Mỗi số điện thoại quay 1 lần/ngày. Mã dùng 1 lần với số đã quay đến hết ngày. Đơn từ 100.000đ chưa tính phí giao hàng. Giảm tối đa 20.000đ, không cộng dồn. Nhớ lưu mã.|One spin per number daily. Use once today with the same number. Minimum 100,000₫ before delivery. Up to 20,000₫ off. Cannot be combined. Save your code.|每个手机号每天一次，当天限本人使用一次。满100,000₫可用，不含运费，最高减20,000₫，不可叠加。请保存优惠码。|Un tour par numéro et par jour. Code à usage unique ce jour avec le même numéro. Dès 100 000 ₫ hors livraison. Plafond 20 000 ₫, non cumulable. Gardez le code."))
         if "wheel_phone" not in state:
             state.wheel_phone = state.get("mint_cust_phone","")
         with st.form("spin_form"):
@@ -1224,7 +1469,7 @@ def lucky_wheel():
             import time
             time.sleep(3.45)
         _, index, code = result
-        reward.html(f'<div style="background:#d8f6ec;color:#362119;border-radius:16px;border:1px dashed #08776d;padding:13px;text-align:center"><div style="font:bold 29px Georgia;color:#006b5c">✦ {format_vnd(PRIZES[index])} ✦</div><div style="font:bold 17px monospace;letter-spacing:1px;user-select:all;margin-top:6px">{code}</div></div>')
+        reward.html(f'<div style="background:#d8f6ec;color:#362119;border-radius:16px;border:1px dashed #08776d;padding:13px;text-align:center"><div style="font:bold 29px Georgia;color:#006b5c">✦ {PRIZES[index]}% ✦</div><div style="font:bold 17px monospace;letter-spacing:1px;user-select:all;margin-top:6px">{code}</div></div>')
         if right.button(local("Dùng mã này|Use code|使用优惠码|Utiliser le code"), key="apply_spin", type="primary", use_container_width=True):
             state.pending_code = code
             st.rerun()
@@ -1239,7 +1484,7 @@ def manage_vouchers():
         a,b = st.columns(2)
         code = a.text_input(ui("Mã voucher", "Voucher code"), max_chars=24, placeholder="MINTXMAS").strip().upper()
         amount = b.number_input(ui("Giảm giá (đ)", "Discount (VND)"),1000,1000000,10000,step=1000)
-        minimum = a.number_input(ui("Giá trị đơn tối thiểu sau ưu đãi (đ)", "Minimum order after promotions (VND)"),0,10000000,50000,step=1000)
+        minimum = a.number_input(ui("Tổng tiền món tối thiểu (đ)", "Minimum item subtotal (VND)"),0,10000000,50000,step=1000)
         expires = b.date_input(ui("Dùng đến hết ngày", "Valid through"), mint_today()+timedelta(days=7), min_value=mint_today(),format="DD/MM/YYYY")
         if st.form_submit_button(ui("Tạo voucher", "Create voucher")):
             if not re.fullmatch("[A-Z0-9_-]{4,24}",code):
@@ -1260,7 +1505,7 @@ def manage_vouchers():
             return ui("Hết hạn", "Expired")
         return ui("Đang dùng được", "Available") if r["enabled"] else ui("Đã khóa", "Disabled")
     st.dataframe([{ui("Mã", "Code"):r["code"],ui("Nguồn", "Source"):ui("Vòng quay", "Lucky wheel") if r["owner_day"] else "Admin",
-                   ui("Giảm", "Discount"):format_vnd(r["amount"]),ui("Tối thiểu", "Minimum spend"):format_vnd(max(r["minimum"], WHEEL_MIN if r["owner_day"] else 0)),
+                   ui("Giảm", "Discount"):(str(r["amount"])+"%" if r["owner_day"] and r["amount"] in PRIZES else format_vnd(r["amount"])),ui("Tối thiểu", "Minimum spend"):format_vnd(max(r["minimum"], WHEEL_MIN if r["owner_day"] else 0)),
                    ui("Hết hạn", "Expires"):r["expires"],ui("Trạng thái", "Status"):status(r),ui("Đơn", "Order"):r["redeemed"] or ""} for r in rows],hide_index=True)
     live = {r["code"]:r["enabled"] for r in rows if not r["redeemed"] and r["expires"]>=mint_today().isoformat()}
     if live:
@@ -1346,7 +1591,7 @@ def render_invoice_html(order: dict) -> str:
                 <span>{t("receipt_9")}:</span><span>{format_vnd(order['subtotal'])}</span>
             </div>
             <div style="display:flex;justify-content:space-between;color:#078A85;font-weight:600;">
-                <span>{t("receipt_10")}:</span><span>-{format_vnd(order.get('promo_discount',order['discount']))}</span>
+                <span>{deal_title(order["promo_rate"]) if order.get("promo_rate") else local("Ưu đãi|Promotion|优惠|Remise")}:</span><span>-{format_vnd(order.get('promo_discount',order['discount']))}</span>
             </div>{voucher_row}
             <div style="display:flex;justify-content:space-between;">
                 <span>{t("receipt_11")}:</span><span>{format_vnd(order['shipping'])}</span>
@@ -1986,7 +2231,7 @@ def customize(item):
         options = dict(product=uid,size=size,size_fee=SIZES[size],flavor=flavor,ice=ice,sugar=sugar,extras=sorted(extras),note=note.strip())
         total = (item["price"]+SIZES[size]+topping_cost(options))*qty
         if st.session_state.promo_active:
-            st.caption(local("Ưu đãi áp dụng cho giá món, topping tính riêng từng ly.|Free cups exclude toppings.|赠饮不含加料。|Les suppléments restent payants sur les boissons offertes."))
+            st.caption(local("Ưu đãi áp dụng cho giá món, topping tính riêng từng ly.|Offers exclude toppings.|优惠不含加料。|Les suppléments restent payants."))
         if st.button(t("add_to_cart")+" · "+format_vnd(total), type="primary",use_container_width=True,key="cup_confirm"):
             add_cups(options,qty)
             st.rerun()
@@ -2139,9 +2384,10 @@ def guide(vi):
 def menu_section(vi):
     promo = ""
     if st.session_state.promo_active:
-        title = t("ui_1114_16")
+        title = deal_title(st.session_state.deal_rate)
+        terms = local("Mỗi 3 ly giảm 1 ly giá thấp nhất. Không gồm topping. Tự chọn ưu đãi tốt hơn giữa giảm giá ly và voucher.|One lowest-priced drink per three. Toppings excluded. The better of this offer and your voucher applies.|每三杯中最低价的一杯享优惠，不含加料。与优惠码择优使用。|Sur la boisson la moins chère par lot de trois, hors suppléments. La meilleure remise s’applique.")
         promo = (f'<div class="offer"><div><small>Mint.saigon · {t("ui_1115_66")}</small>'
-                 f'<b>{title}</b></div><div>{escape(t("banner_sub"))}</div></div>')
+                 f'<b>{title}</b></div><div>{escape(terms)}</div></div>')
     st.markdown(f'<div id="mint-menu">{promo}</div><div class="mk"><small>03 / 04 &nbsp; · &nbsp; Menu &nbsp; · &nbsp; MINT-V3.2</small>'
                 f'<strong>{local("Thực đơn|Menu|菜单|Menu")}</strong></div>', unsafe_allow_html=True)
     show_saved_price()
@@ -2223,8 +2469,6 @@ def storefront_page():
                         st.rerun()
                     amount.write(format_vnd(line["line_total"]))
 
-            if totals["free_cups"]:
-                st.success(f"{t('promo_applied')} ({t('free_cups')}: **{totals['free_cups']}**)")
             st.divider()
             delivery, payment = st.columns(2,gap="large")
             with delivery:
@@ -2243,20 +2487,26 @@ def storefront_page():
                     if delivery_option == "ship" else "Mint.saigon · " + contact_info()["address"]
                 )
                 cust_note = st.text_input(t("cust_note"), key="mint_cust_note")
-                after_discount = totals["subtotal"] - totals["discount"]
                 if "pending_code" in st.session_state:
                     st.session_state.checkout_code = st.session_state.pop("pending_code")
                 voucher = st.text_input(local("Mã voucher · Nhấn Enter để áp dụng|Voucher · Press Enter to apply|优惠码 · 按回车使用|Code promo · Appuyez sur Entrée"),
                                         key="checkout_code", max_chars=24).strip().upper()
-                reduction, problem = voucher_quote(voucher, cust_phone, after_discount)
+                entered = voucher
+                promo_amount,voucher,reduction,problem,shipping_fee,subsidy = mint_checkout(totals,entered,cust_phone,delivery_option)
+                after_discount = totals["subtotal"] - promo_amount
+                if promo_amount:
+                    st.success(deal_title(st.session_state.deal_rate)+" · −"+format_vnd(promo_amount))
+                    if entered and not problem:
+                        st.caption(local("Đã giữ lại mã vì ưu đãi ly bằng hoặc cao hơn.|Drink deal is equal or better. Your code is unused.|饮品折扣更优或相同，优惠码未使用。|Offre boisson au moins aussi avantageuse. Code conservé."))
                 if problem:
                     st.warning(problem)
                 elif voucher:
                     st.success(f"✓ {voucher} · −{format_vnd(reduction)}")
-                if voucher and st.button(local("Bỏ mã|Remove code|移除优惠码|Retirer le code"),key="remove_code"):
+                    if totals["discount"]:
+                        st.caption(local("Voucher giảm nhiều hơn nên thay thế ưu đãi ly.|Your voucher saves more and replaces the drink deal.|优惠码更划算，已替代饮品优惠。|Votre code remplace l’offre boisson car il est plus avantageux."))
+                if entered and st.button(local("Bỏ mã|Remove code|移除优惠码|Retirer le code"),key="remove_code"):
                     st.session_state.pending_code = ""
                     st.rerun()
-                shipping_fee = 0 if delivery_option == "pickup" or after_discount >= 150000 else 20000
                 grand_total = after_discount - reduction + shipping_fee
             with payment:
                 st.subheader(t("ui_1201_29"))
@@ -2270,7 +2520,7 @@ def storefront_page():
 
                 summary = [
                     (f"{t('subtotal')} ({sum(x['qty'] for x in totals['line_items'])} {local('món|items|件|articles')})", totals["subtotal"]),
-                    (t("discount"), -totals["discount"]),
+                    *([(deal_title(st.session_state.deal_rate), -promo_amount)] if promo_amount else []),
                     *([(f"Voucher · {voucher}", -reduction)] if reduction else []),
                     (t("shipping_fee"), shipping_fee),
                     (t("total"), grand_total),
@@ -2285,7 +2535,7 @@ def storefront_page():
                     st.image(qr_url, width=230)
 
                 quote = [(line["line_key"], line["price"], line["qty"]) for line in totals["line_items"]]
-                if st.button(t("place_order"), type="primary", key=f"place_{grand_total}_{voucher}_{quote}", disabled=bool(problem), use_container_width=True):
+                if st.button(t("place_order"), type="primary", key=f"place_{grand_total}_{voucher}_{promo_amount}_{delivery_option}_{quote}", disabled=bool(problem), use_container_width=True):
                     if delivery_option == "ship" and not cust_address.strip():
                         st.warning(local("Vui lòng nhập địa chỉ giao hàng.|Enter a delivery address.|请输入送货地址。|Indiquez votre adresse."))
                     elif not cust_name.strip() or not cust_phone.strip():
@@ -2301,14 +2551,16 @@ def storefront_page():
                             "payment": "Chuyển khoản (VietQR)" if payment_option == "transfer" else "Tiền mặt",
                             "items": totals["line_items"],
                             "subtotal": totals["subtotal"],
-                            "discount": totals["discount"] + reduction,
-                            "promo_discount": totals["discount"],
+                            "discount": promo_amount + reduction,
+                            "promo_discount": promo_amount, "promo_rate": st.session_state.deal_rate if promo_amount else 0,
+                            "delivery_subsidy": subsidy,
                             "voucher": voucher,
                             "voucher_discount": reduction,
                             "shipping": shipping_fee,
                             "total": grand_total,
                             "status": "Chờ xác nhận",
                         }
+                        snapshot_costs(new_order,read_finance("cost:"))
                         if not record_invoice(new_order):
                             st.error(local("Mã vừa hết hiệu lực. Bỏ mã hoặc nhập mã khác.|Code unavailable. Remove it or try another.|优惠码已失效。|Code indisponible. Retirez-le ou changez de code."))
                             st.stop()
@@ -2475,8 +2727,58 @@ def storage_check():
         st.error(ui("Không kiểm tra được hai bảng mint.products và mint.shop_invoices. Kiểm tra kết nối và quyền đọc. Mã lỗi ", "Cannot check mint.products and mint.shop_invoices. Check the connection and read permissions. Error code ") + (getattr(exc, "sqlstate", None) or type(exc).__name__))
 
 
+# Estimated contribution per unit at list price, before discounts.
+UNIT_PROFIT = {"S": 10000, "M": 15000, "L": 18000, "bakes": 10000}
+BAKE_IDS = {p["id"] for p in BAKES}
+BAKE_NAMES = {p["name"] for p in BAKES}
+
+
+def estimate_cost(items):
+    cost = 0
+    for item in items:
+        options = item.get("options") or {}
+        bake = (options.get("bake") or item.get("category") == "bakes"
+                or item.get("id") in BAKE_IDS or item.get("name") in BAKE_NAMES)
+        size = options.get("size") or {v:k for k,v in SIZES.items()}.get(options.get("size_fee"), "M")
+        target = UNIT_PROFIT["bakes"] if bake else UNIT_PROFIT.get(size, UNIT_PROFIT["M"])
+        # Toppings break even. A low list price cannot imply negative cost.
+        base = item.get("base_price", item["price"])
+        cost += (item["price"] - min(base, target)) * item["qty"]
+    return cost
+
+
+def order_profit(order):
+    net = order["subtotal"] - order["discount"]
+    cost = order.get("estimated_cost")
+    if cost is None:
+        cost = estimate_cost(order["items"])
+    return net, cost, net - cost
+
+
+def margin_label(profit, net):
+    return f"{100 * profit / net:.1f}%" if net > 0 else "—"
+
+
+def render_order_profit(order):
+    if order["status"] == "Đã hủy":
+        st.caption(ui("Đã hủy · Không tính lãi", "Cancelled · Excluded from profit"))
+        return
+    net, cost, profit = order_profit(order)
+    title = (ui("Lãi gộp ước tính", "Estimated gross profit") if order["status"] == "Hoàn thành"
+             else ui("Lãi gộp dự kiến", "Projected gross profit"))
+    subsidy = order.get("delivery_subsidy",0)
+    if subsidy:
+        st.caption(ui("Sau hỗ trợ giao hàng · ","After delivery subsidy · ")+format_vnd(profit-subsidy))
+    if profit < subsidy:
+        st.error(ui("Đơn lỗ trước chi phí vận hành · ","Loss before overhead · ")+format_vnd(subsidy-profit))
+    color = "red" if profit < 0 else "green"
+    st.markdown(f'**{title}** · :{color}[**{format_vnd(profit)}**] · {margin_label(profit, net)}')
+    st.caption(ui(f"Doanh thu sau ưu đãi {format_vnd(net)} · Vốn ước tính {format_vnd(cost)} · Không gồm phí giao hàng",
+                  f"Net sales {format_vnd(net)} · Estimated cost {format_vnd(cost)} · Delivery excluded"))
+
+
 def sales_summary(orders, start, end):
-    days = {start + timedelta(days=i): dict(count=0, qty=0, net=0, discount=0, shipping=0)
+    days = {start + timedelta(days=i): dict(count=0, qty=0, net=0, discount=0, shipping=0, cost=0, profit=0, subsidy=0, losses=0)
             for i in range((end-start).days+1)}
     products = {}
     skipped = 0
@@ -2492,13 +2794,21 @@ def sales_summary(orders, start, end):
             continue
         day = days[date]
         day["count"] += 1
-        day["net"] += order["subtotal"] - order["discount"]
+        net, cost, profit = order_profit(order)
+        day["net"] += net
+        day["cost"] += cost
+        day["profit"] += profit
+        subsidy = order.get("delivery_subsidy",0)
+        day["subsidy"] += subsidy
+        day["losses"] += int(profit < subsidy)
         day["discount"] += order["discount"]
         day["shipping"] += order["shipping"]
         seen = set()
-        for item in order["items"]:
+        for item, sales, item_cost in line_results(order):
             uid = item.get("id") or item["name"]
-            row = products.setdefault(uid, dict(name=item_name(item), qty=0, count=0, gross=0))
+            row = products.setdefault(uid, dict(name=item_name(item), qty=0, count=0, gross=0, sales=0, cost=0))
+            row["sales"] += sales
+            row["cost"] += item_cost
             row["qty"] += item["qty"]
             day["qty"] += item["qty"]
             row["gross"] += item["qty"] * item["price"]
@@ -2534,11 +2844,19 @@ def render_sales(orders):
     days, ranked, skipped = sales_summary(orders, start, end)
     if skipped:
         st.warning(ui(f"Có {skipped} đơn hoàn thành thiếu ngày hợp lệ nên không thể xếp vào báo cáo.", f"{skipped} completed orders excluded due to missing or invalid dates."))
-    totals = {k:sum(d[k] for d in days.values()) for k in ("net","count","qty","shipping","discount")}
+    operating_results(days, read_finance("expense:"))
+    totals = {k:sum(d[k] for d in days.values()) for k in ("net","count","qty","shipping","discount","profit","cost","expenses","result","subsidy","losses")}
     a, b, c = st.columns(3)
     a.metric(ui("Doanh thu bán hàng", "Net sales"), format_vnd(totals["net"]))
     b.metric(ui("Đơn hoàn thành", "Completed orders"), totals["count"])
     c.metric(ui("Số món", "Items sold"), totals["qty"])
+    a, b, c = st.columns(3)
+    a.metric(ui("Vốn ước tính", "Estimated cost"), format_vnd(totals["cost"]))
+    b.metric(ui("Lãi gộp ước tính", "Estimated gross profit"), format_vnd(totals["profit"]))
+    c.metric(ui("Biên lãi gộp ước tính", "Estimated gross margin"), margin_label(totals["profit"], totals["net"]))
+    st.caption(ui("Đơn mới dùng giá vốn tại lúc đặt. Đơn cũ dùng ước tính cũ, chưa tính hỗ trợ giao hàng. Lãi ròng chỉ phản ánh các chi phí đã ghi.",
+                  "New orders use costs at checkout. Legacy orders retain previous estimates without delivery subsidies. Net profit reflects recorded expenses only."))
+    profit_panel(totals, days)
     if not totals["count"]:
         st.info(ui("Chưa có đơn hoàn thành trong kỳ này. Kiểm tra trạng thái ở tab Đơn hàng hoặc chọn kỳ khác.", "No completed orders in this period. Check the Orders tab or choose another period."))
         return
@@ -2548,9 +2866,16 @@ def render_sales(orders):
         st.bar_chart([{ui("Ngày", "Date"):d.isoformat(), ui("Doanh thu (₫)", "Sales (₫)"):v["net"]} for d,v in days.items()],
                      x=ui("Ngày", "Date"), y=ui("Doanh thu (₫)", "Sales (₫)"), color="#087E75", height=240)
     st.dataframe([{ui("Ngày", "Date"):d.strftime("%d/%m/%Y"), ui("Doanh thu", "Sales"):format_vnd(v["net"]),
+                   ui("Vốn ước tính", "Est. cost"):format_vnd(v["cost"]),
+                   ui("Lãi ước tính", "Est. profit"):format_vnd(v["profit"]),
+                   ui("Biên lãi", "Margin"):margin_label(v["profit"], v["net"]),
+                   ui("Hỗ trợ giao","Delivery subsidy"):format_vnd(v["subsidy"]),
+                   ui("Chi phí","Expenses"):format_vnd(v["expenses"]),
+                   ui("Lãi ròng","Net profit"):format_vnd(v["result"]),
                    ui("Đơn", "Orders"):v["count"], ui("Số món", "Items sold"):v["qty"], ui("Ưu đãi", "Discounts"):format_vnd(v["discount"]),
                    ui("Phí giao hàng", "Delivery fees"):format_vnd(v["shipping"])} for d,v in reversed(days.items())],
                  hide_index=True, use_container_width=True, height=min(360, 40+35*len(days)))
+    product_profit(ranked)
     st.markdown(ui("#### Món bán chạy", "#### Bestsellers"))
     st.caption(ui("Xếp theo số lượng, gồm cả món tặng. Các size và topping của cùng một món được gộp lại. Giá trị từng món tính trước ưu đãi của đơn.", "Ranked by quantity, including free items. Sizes and toppings are grouped by item. Item sales are shown before order discounts."))
     if ranked:
@@ -2600,9 +2925,15 @@ def admin_page():
     orders = admin_invoices()
     with st.container(key="mint_connection"):
         storage_check()
-    tab_orders, tab_menu, tab_settings, tab_sales, tab_codes = st.tabs(
-        [ui("Đơn hàng", "Orders"), ui("Thực đơn", "Menu"), ui("Cài đặt", "Settings"), ui("Doanh thu", "Sales"), ui("Voucher", "Vouchers")]
+    if st.session_state.pop("finance_saved",False):
+        st.success(ui("Đã lưu thay đổi.","Changes saved."))
+    tab_orders, tab_menu, tab_settings, tab_sales, tab_codes, tab_cost, tab_expense = st.tabs(
+        [ui("Đơn hàng", "Orders"), ui("Thực đơn", "Menu"), ui("Cài đặt", "Settings"), ui("Doanh thu", "Sales"), ui("Voucher", "Vouchers"),ui("Giá vốn","Costs"),ui("Chi phí","Expenses")]
     )
+    with tab_cost:
+        cost_editor()
+    with tab_expense:
+        expense_editor()
     with tab_codes:
         manage_vouchers()
     with tab_sales:
@@ -2630,6 +2961,7 @@ def admin_page():
                 f"🧾 {order['order_id']} | {order['customer']} — {format_vnd(order['total'])} [{option_label(order['status'])}]",
                 expanded=(idx == 0),
             ):
+                render_order_profit(order)
                 markup = invoice_document(order)
                 st.html(markup)
                 invoice_download(order, markup, "admin_")
@@ -2713,10 +3045,7 @@ def admin_page():
     with tab_settings:
         contact_settings()
         st.subheader(ui("🎁 Chương trình khuyến mãi Banner", "🎁 Store promotion"))
-        promo_on = st.toggle(ui("Bật khuyến mãi Mua 2 Tặng 1 toàn cửa hàng", "Enable Buy 2, Get 1 Free across the store"), value=st.session_state.promo_active)
-        if promo_on != st.session_state.promo_active:
-            st.session_state.promo_active = promo_on
-            st.rerun()
+        deal_form()
 
         st.subheader(ui("🏦 Thông tin tài khoản nhận chuyển khoản (VietQR)", "🏦 Bank details for VietQR"))
         with st.form("bank_form"):
@@ -2980,8 +3309,7 @@ def instructions():
         for item in state.menu
     ]
     promo = (
-        "For every three cups, the lowest-priced cup is free. For N cups, "
-        "the cheapest floor(N/3) drinks including size adjustments are free. Toppings are charged per cup including free cups."
+        f"For every 3 drinks, {state.deal_rate}% off one cheapest drink, excluding toppings. Only the larger of the drink discount and voucher applies."
         if state.promo_active else "No active promotion."
     )
     language = t("ui_1730_15")
