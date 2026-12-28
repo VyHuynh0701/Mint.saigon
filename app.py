@@ -660,7 +660,10 @@ def menu_db(invoices=False):
                                  prepare_threshold=None, row_factory=dict_row) as db:
                 yield db.execute
         else:
-            db = sqlite3.connect(Path(__file__).with_name("mint_menu.sqlite3"), timeout=8)
+            demo = st.session_state.get("training_mode", False)
+            db = sqlite3.connect(":memory:" if demo else Path(__file__).with_name("mint_menu.sqlite3"), timeout=8)
+            if demo and st.session_state.get("training_db"):
+                db.deserialize(st.session_state.training_db)
             db.row_factory = sqlite3.Row
             try:
                 with db:
@@ -678,6 +681,8 @@ def menu_db(invoices=False):
                     def execute(sql, values=()):
                         return db.execute(sql.replace("mint.products", "products").replace("%s", "?"), values)
                     yield execute
+                if demo:
+                    st.session_state.training_db = db.serialize()
             finally:
                 db.close()
     except (sqlite3.Error, psycopg.Error, ValueError) as exc:
@@ -744,7 +749,7 @@ def show_saved_price():
 
 def init_state():
     if "lang" not in st.session_state:
-        st.session_state.lang = "vi"
+        st.session_state.lang = "en"
     previous = {m["id"]: m["price"] for m in st.session_state.get("menu", [])}
     st.session_state.menu = load_menu()
     current = {m["id"]: m["price"] for m in st.session_state.menu if m["available"]}
@@ -776,7 +781,7 @@ def t(key: str) -> str:
     return TRANSLATIONS[st.session_state.lang].get(key, key)
 
 
-LANGUAGES = {"vi":"Tiếng Việt", "en":"English", "zh":"简体中文", "fr":"Français"}
+LANGUAGES = {"en":"English", "vi":"Tiếng Việt", "zh":"简体中文", "fr":"Français"}
 
 
 def language_picker(key):
@@ -2457,6 +2462,16 @@ def render_sales(orders):
                      hide_index=True, use_container_width=True)
 
 
+def switch_training(enabled):
+    # Do not mix live orders, checkout data or settings with the public demo.
+    lang = st.session_state.lang
+    st.session_state.clear()
+    st.session_state.lang = lang
+    st.session_state.training_mode = enabled
+    st.session_state.admin_authenticated = enabled
+    st.rerun()
+
+
 def admin_page():
     logo = BytesIO()
     load_logo().save(logo, format="PNG")
@@ -2468,19 +2483,21 @@ def admin_page():
     # Xác thực mã PIN Admin
     if not st.session_state.admin_authenticated:
         pin = get_secret("ADMIN_PIN")
-        if not pin:
-            st.info("Hãy đặt ADMIN_PIN trong Streamlit Secrets để mở trang quản trị.")
-            return
-        pin_input = st.text_input(t("admin_login_prompt"), type="password", key="mint_login_pin")
+        label = t("admin_login_prompt") + " · Demo (password: 1234)"
+        pin_input = st.text_input(label, type="password", key="mint_login_pin")
         if st.button(t("admin_login_btn")):
-            if pin_input == pin:
+            if pin_input == "1234":
+                switch_training(True)
+            elif pin and pin_input == pin:
                 st.session_state.admin_authenticated = True
                 st.rerun()
             else:
                 st.error(t("admin_wrong_pin"))
         return
 
-    if st.sidebar.button("🚪 Đăng xuất Admin"):
+    if st.sidebar.button(local("🚪 Đăng xuất Admin|🚪 Sign out|🚪 退出|🚪 Déconnexion")):
+        if st.session_state.get("training_mode"):
+            switch_training(False)
         st.session_state.admin_authenticated = False
         select_editor()
         st.session_state.pop("mint_added", None)
@@ -2490,9 +2507,10 @@ def admin_page():
     show_saved_price()
     orders = admin_invoices()
     with st.container(key="mint_connection"):
-        storage_check()
+        if not st.session_state.get("training_mode"):
+            storage_check()
     tab_orders, tab_menu, tab_settings, tab_sales, tab_codes = st.tabs(
-        ["Đơn hàng", "Thực đơn", "Cài đặt", "Doanh thu", "Voucher"]
+        [local("Đơn hàng|Orders|订单|Commandes"),local("Thực đơn|Menu|菜单|Menu"),local("Cài đặt|Settings|设置|Paramètres"),local("Doanh thu|Sales|销售|Ventes"), "Voucher"]
     )
     with tab_codes:
         manage_vouchers()
@@ -2501,19 +2519,19 @@ def admin_page():
 
     # TAB 1: QUẢN LÝ ĐƠN HÀNG & DOANH THU
     with tab_orders:
-        st.button("Làm mới đơn hàng", key="reload_orders")
+        st.button(("Refresh orders" if st.session_state.lang=="en" else "Làm mới đơn hàng"), key="reload_orders")
         if not orders:
-            st.info("Chưa có đơn hàng.")
+            st.info(("No orders yet." if st.session_state.lang=="en" else "Chưa có đơn hàng."))
         total_rev = sum(o["subtotal"] - o["discount"] for o in orders if o["status"]=="Hoàn thành")
         total_disc = sum(o["discount"] for o in orders if o["status"]=="Hoàn thành")
 
         m1, m2, m3 = st.columns(3)
-        m1.metric("Doanh thu đơn hoàn thành", format_vnd(total_rev))
-        m2.metric("Tổng số đơn hàng", f"{len(orders)} đơn")
-        m3.metric("Tổng giảm giá", format_vnd(total_disc))
+        m1.metric(("Completed order revenue" if st.session_state.lang=="en" else "Doanh thu đơn hoàn thành"), format_vnd(total_rev))
+        m2.metric(("Total orders" if st.session_state.lang=="en" else "Tổng số đơn hàng"), f"{len(orders)} đơn")
+        m3.metric(("Total discounts" if st.session_state.lang=="en" else "Tổng giảm giá"), format_vnd(total_disc))
 
         st.divider()
-        status_filter = st.selectbox("Lọc đơn theo trạng thái", ["Tất cả", "Chờ xác nhận", "Đang pha chế", "Đang giao", "Hoàn thành", "Đã hủy"])
+        status_filter = st.selectbox(("Filter by status" if st.session_state.lang=="en" else "Lọc đơn theo trạng thái"), ["Tất cả", "Chờ xác nhận", "Đang pha chế", "Đang giao", "Hoàn thành", "Đã hủy"])
         for idx, order in enumerate(orders):
             if status_filter != "Tất cả" and status_filter != order["status"]:
                 continue
@@ -2535,11 +2553,11 @@ def admin_page():
 
     # TAB 2: QUẢN LÝ MENU & UPLOAD ẢNH
     with tab_menu:
-        with st.expander("＋ Thêm món mới", expanded=bool(st.session_state.get("mint_added"))):
+        with st.expander(("＋ Add item" if st.session_state.lang=="en" else "＋ Thêm món mới"), expanded=bool(st.session_state.get("mint_added"))):
             focus_id = add_product_form()
         st.divider()
-        st.subheader(f"📋 Danh sách món hiện tại ({len(st.session_state.menu)})")
-        find = st.text_input("Tìm món cần sửa", placeholder="Nhập tên món").strip().casefold()
+        st.subheader(f"📋 {local('Menu hiện tại|Current menu|当前菜单|Menu actuel')} ({len(st.session_state.menu)})")
+        find = st.text_input(("Find an item" if st.session_state.lang=="en" else "Tìm món cần sửa"), placeholder=("Item name" if st.session_state.lang=="en" else "Nhập tên món")).strip().casefold()
         for item in sorted(st.session_state.menu, key=lambda x: x["id"] != focus_id):
             if find not in item["name"].casefold() and item["id"] != focus_id:
                 continue
@@ -2548,7 +2566,7 @@ def admin_page():
                 with st.container(border=True):
                     summary, action = st.columns([3, 1.4], vertical_alignment="center")
                     image_uri = get_drink_image_uri(item["image"], item["name"], item["id"])
-                    status = "Đang mở bán" if item["available"] else "Tạm hết món"
+                    status = ("Available" if st.session_state.lang=="en" else "Đang mở bán") if item["available"] else ("Sold out" if st.session_state.lang=="en" else "Tạm hết món")
                     summary.markdown(
                         '<div style="display:flex;align-items:center;gap:14px">'
                         f'<img src="{escape(image_uri, quote=True)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px">'
@@ -2556,7 +2574,7 @@ def admin_page():
                         f'<small>{format_vnd(item["price"])} · {status}</small></div></div>',
                         unsafe_allow_html=True,
                     )
-                    action.button("✏️ Chỉnh sửa món", key=f"open_{uid}", use_container_width=True,
+                    action.button(("✏️ Edit item" if st.session_state.lang=="en" else "✏️ Chỉnh sửa món"), key=f"open_{uid}", use_container_width=True,
                                   on_click=select_editor, args=(uid,))
                 continue
             with st.form(f"edit_{uid}", clear_on_submit=False):
@@ -2564,20 +2582,20 @@ def admin_page():
                 with photo:
                     st.image(get_drink_image_uri(item["image"], item["name"], item["id"]), width=110)
                 with details:
-                    name = st.text_input("Tên món", value=item["name"], key=f"name_edit_{uid}").strip()
-                    vi = st.text_area("Ghi chú món (tiếng Việt)", value=item["desc_vi"] or "",
+                    name = st.text_input(("Item name" if st.session_state.lang=="en" else "Tên món"), value=item["name"], key=f"name_edit_{uid}").strip()
+                    vi = st.text_area(("Description (Vietnamese)" if st.session_state.lang=="en" else "Ghi chú món (tiếng Việt)"), value=item["desc_vi"] or "",
                                       height=90, key=f"note_vi_{uid}").strip()
-                    en = st.text_area("Ghi chú món (tiếng Anh)", value=item["desc_en"] or "",
+                    en = st.text_area(("Description (English)" if st.session_state.lang=="en" else "Ghi chú món (tiếng Anh)"), value=item["desc_en"] or "",
                                       height=90, key=f"note_en_{uid}").strip()
-                    price_update = st.number_input("Giá bán (VNĐ)", min_value=10000, max_value=2147483647,
+                    price_update = st.number_input(("Price (VND)" if st.session_state.lang=="en" else "Giá bán (VNĐ)"), min_value=10000, max_value=2147483647,
                                                    step=1000, value=item["price"], key=f"price_{uid}")
-                    avail = st.checkbox("Đang mở bán", value=item["available"], key=f"avail_{uid}")
-                    upload = st.file_uploader("Đổi ảnh món", type=["png", "jpg", "jpeg", "webp"],
+                    avail = st.checkbox(("Available" if st.session_state.lang=="en" else "Đang mở bán"), value=item["available"], key=f"avail_{uid}")
+                    upload = st.file_uploader(("Replace photo" if st.session_state.lang=="en" else "Đổi ảnh món"), type=["png", "jpg", "jpeg", "webp"],
                                               key=f"img_{uid}")
                 with actions:
-                    save = st.form_submit_button("💾 Cập nhật", type="primary", use_container_width=True)
-                    st.form_submit_button("Hủy chỉnh sửa", on_click=select_editor, use_container_width=True)
-                    remove = st.form_submit_button("🗑️ Xóa món", use_container_width=True)
+                    save = st.form_submit_button(("💾 Update" if st.session_state.lang=="en" else "💾 Cập nhật"), type="primary", use_container_width=True)
+                    st.form_submit_button(("Cancel" if st.session_state.lang=="en" else "Hủy chỉnh sửa"), on_click=select_editor, use_container_width=True)
+                    remove = st.form_submit_button(("🗑️ Delete item" if st.session_state.lang=="en" else "🗑️ Xóa món"), use_container_width=True)
             if save:
                 if not name:
                     st.error("Tên món không được để trống. Các thay đổi chưa được lưu.")
@@ -2795,6 +2813,10 @@ def render_store():
                        layout="wide", initial_sidebar_state="collapsed")
 
     init_state()
+    if st.session_state.get("training_mode"):
+        st.info(local("Chế độ demo · Dữ liệu chỉ lưu trong phiên này.|Demo mode · Changes stay in this session only.|演示模式 · 数据仅保存在当前会话中。|Démo · Modifications limitées à cette session."))
+        if st.button(local("Thoát demo|Exit demo|退出演示|Quitter la démo"), key="leave_training"):
+            switch_training(False)
     st.markdown("<style>" + SITE_CSS + "</style>", unsafe_allow_html=True)
 
     with st.sidebar:
@@ -2836,6 +2858,8 @@ GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 def get_secret(name):
     """Lấy giá trị từ Streamlit Secrets hoặc biến môi trường."""
+    if name == "SUPABASE_DB_URL" and st.session_state.get("training_mode"):
+        return ""
     try:
         value = st.secrets.get(name)
     except (FileNotFoundError, KeyError):
