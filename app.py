@@ -682,20 +682,108 @@ def menu_db(invoices=False):
                 db.close()
     except (sqlite3.Error, psycopg.Error, ValueError) as exc:
         if dsn and isinstance(exc, (psycopg.OperationalError, psycopg.ProgrammingError, ValueError)) and not getattr(exc, "sqlstate", None):
-            st.error("Không kết nối được PostgreSQL. Kiểm tra SUPABASE_DB_URL trong Streamlit Secrets, mật khẩu database và trạng thái dự án Supabase.")
+            st.error(ui("Không kết nối được PostgreSQL. Kiểm tra SUPABASE_DB_URL trong Streamlit Secrets, mật khẩu database và trạng thái dự án Supabase.", "Cannot connect to PostgreSQL. Check SUPABASE_DB_URL, the database password and the Supabase project status."))
             st.stop()
         if invoices:
             logging.error("Invoice storage error %s", type(exc).__name__)
-            st.error("Không thể đọc hoặc lưu hóa đơn. Vui lòng kiểm tra kết nối và quyền truy cập cơ sở dữ liệu. Giỏ hàng vẫn được giữ.")
+            st.error(ui("Không thể đọc hoặc lưu hóa đơn. Vui lòng kiểm tra kết nối và quyền truy cập cơ sở dữ liệu. Giỏ hàng vẫn được giữ.", "Unable to read or save the invoice. Check the database connection and permissions. Your bag has been saved."))
             st.stop()
         logging.error("Menu storage error %s", type(exc).__name__)
         if st.session_state.get("admin_authenticated"):
             code = getattr(exc, "sqlstate", None) or getattr(exc, "sqlite_errorname", None) or type(exc).__name__
-            st.error(f"Không thể xác nhận lưu menu ({code}). Kiểm tra kết nối và quyền ghi. Hãy giữ trang này mở để thử lại.")
+            st.error(ui(f"Không thể xác nhận lưu menu ({code}). Kiểm tra kết nối và quyền ghi. Hãy giữ trang này mở để thử lại.", f"Could not verify the menu update ({code}). Check the connection and write permissions. Keep this page open to retry."))
             st.stop()
-        st.error("Không thể đọc hoặc lưu menu. Kiểm tra SUPABASE_DB_URL và bảng mint.products trong Mint_saigon.sql."
-                 if dsn else "Không thể đọc hoặc lưu menu. Kiểm tra quyền ghi file mint_menu.sqlite3.")
+        st.error(ui("Không thể đọc hoặc lưu menu. Kiểm tra SUPABASE_DB_URL và bảng mint.products trong Mint_saigon.sql.", "Cannot access the menu. Check SUPABASE_DB_URL and the mint.products table.")
+                 if dsn else ui("Không thể đọc hoặc lưu menu. Kiểm tra quyền ghi file mint_menu.sqlite3.", "Cannot access the menu. Check write access to mint_menu.sqlite3."))
         st.stop()
+
+
+# Stable names for the built-in catalog. Keep the original name for edits and storage.
+_PRODUCT_LABELS = {
+    "cacao_mint": ("Mint Cacao","薄荷可可","Cacao à la menthe"),
+    "cacao_biscoff": ("Biscoff Cacao","比利时焦糖饼干可可","Cacao au spéculoos Biscoff"),
+    "tiramisu_cacao": ("Tiramisu Cacao","提拉米苏可可","Cacao façon tiramisu"),
+    "cacao_dua": ("Coconut Cacao","椰香可可","Cacao à la noix de coco"),
+    "cacao_banana": ("Banana Cacao","香蕉可可","Cacao à la banane"),
+    "milk_cacao": ("Milk Cacao","牛奶可可","Cacao au lait"),
+    "dou_cacao": ("Double Cacao","双倍浓可可","Double cacao"),
+    "triple_cacao": ("Triple Cacao","三重可可","Triple cacao"),
+    "cacao_oreo": ("Oreo Cacao","奥利奥可可","Cacao aux Oreo"),
+    "cacao_cheese_foam": ("Cheese Foam Cacao","芝士奶盖可可","Cacao à la mousse de fromage frais"),
+    "cacao_orange_cinnamon": ("Orange & Cinnamon Cacao","香橙肉桂可可","Cacao orange et cannelle"),
+    "cacao_berry": ("Strawberry or Raspberry Cacao","草莓或覆盆子可可","Cacao fraise ou framboise"),
+    "cacao_avocado_durian": ("Avocado or Durian Cacao","牛油果或榴莲可可","Cacao à l’avocat ou au durian"),
+    "cacao_lemongrass": ("Lemongrass & Ginger or Spearmint Cacao","香茅姜味或绿薄荷可可","Cacao citronnelle-gingembre ou menthe verte"),
+    "cacao_matcha": ("Matcha Cacao","抹茶可可","Cacao au matcha"),
+    "cacao_earl_grey": ("Earl Grey Cacao","伯爵茶可可","Cacao au thé Earl Grey"),
+    "cacao_salt_coffee": ("Salted Coffee Cacao","海盐咖啡可可","Cacao au café salé"),
+    "cacao_hojicha": ("Hojicha Cacao","焙茶可可","Cacao au thé hojicha"),
+    "cacao_pistachio": ("Pistachio Cacao","开心果可可","Cacao à la pistache"),
+    "cacao_almond_hazelnut": ("Roasted Almond or Hazelnut Cacao","烤杏仁或榛子可可","Cacao amande grillée ou noisette"),
+    "cacao_peanut_butter": ("Peanut Butter Cacao","花生酱可可","Cacao au beurre de cacahuète"),
+    "cacao_black_sesame": ("Black Sesame Cacao","黑芝麻可可","Cacao au sésame noir"),
+    "cacao_brulee": ("Crème Brûlée Cacao","焦糖布蕾可可","Cacao façon crème brûlée"),
+    "cacao_sea_cheese": ("Salted Cheese or Sea Salt Cream Cacao","咸芝士或海盐奶盖可可","Cacao au fromage salé ou à la crème au sel marin"),
+    "cacao_smores": ("S’mores Cacao","烤棉花糖饼干可可","Cacao façon s’mores"),
+    "cacao_taro": ("Taro Cacao","芋泥可可","Cacao au taro"),
+    "bake_chip": ("Chocolate Chip Cookie","巧克力豆曲奇","Cookie aux pépites de chocolat"),
+    "bake_double": ("Double Chocolate Cookie","双重巧克力曲奇","Cookie aux deux chocolats"),
+    "bake_fudge": ("Fudge Brownie","浓巧克力布朗尼","Brownie fondant au chocolat"),
+    "bake_cheese": ("Cheesecake Brownie","芝士蛋糕布朗尼","Brownie au cheesecake"),
+    "bake_muffin": ("Cacao Muffin","可可玛芬","Muffin au cacao"),
+    "bake_cake": ("Chocolate Ganache Cake","巧克力甘纳许蛋糕","Gâteau à la ganache au chocolat"),
+}
+_CATALOG_NAMES = {m["name"].strip().casefold(): _PRODUCT_LABELS[m["id"]] for m in DEFAULT_MENU}
+for _alias in ("Cacao Cafe","Cacao Cà Phê","Cacao Café","Cacao Coffee"):
+    _CATALOG_NAMES[_alias.casefold()] = ("Coffee Cacao","咖啡可可","Cacao au café")
+
+
+def item_name(item, lang=None):
+    lang = lang or st.session_state.get("lang","en")
+    original = item["name"]
+    if lang == "vi":
+        return original
+    custom = item.get("names") or {}
+    defaults = _CATALOG_NAMES.get(original.strip().casefold(), ())
+    return custom.get(lang) or (defaults[("en","zh","fr").index(lang)] if defaults else original)
+
+
+def name_inputs(key, item=None):
+    saved = (item or {}).get("names", {})
+    values = {}
+    for lang in ("en","zh","fr"):
+        hint = item_name(item,lang) if item else LANGUAGES[lang]
+        value = st.text_input(ui("Tên món · ", "Item name · ")+LANGUAGES[lang], value=saved.get(lang,""),
+                              placeholder=hint, key=f"translation_{lang}_{key}", max_chars=120).strip()
+        if value:
+            values[lang] = value
+    return values
+
+
+def translation_storage():
+    return "mint.product_names" if get_secret("SUPABASE_DB_URL") else "mint_product_names"
+
+
+def store_names(run, uid, names):
+    table = translation_storage()
+    if table != "mint.product_names" or not run("SELECT to_regclass('mint.product_names') AS tbl").fetchone()["tbl"]:
+        run(f"CREATE TABLE IF NOT EXISTS {table} (product_id TEXT PRIMARY KEY, labels TEXT NOT NULL)")
+        if table == "mint.product_names":
+            run("ALTER TABLE mint.product_names ENABLE ROW LEVEL SECURITY")
+            run("REVOKE ALL ON mint.product_names FROM PUBLIC, anon, authenticated")
+    run(f"""INSERT INTO {table} (product_id,labels) VALUES (%s,%s)
+            ON CONFLICT (product_id) DO UPDATE SET labels=excluded.labels""",
+        (uid,json.dumps(names, ensure_ascii=False)))
+
+
+def read_names(run):
+    table = translation_storage()
+    exists = (run("SELECT to_regclass('mint.product_names') AS tbl").fetchone()["tbl"]
+              if table == "mint.product_names" else
+              run("SELECT name FROM sqlite_master WHERE type='table' AND name='mint_product_names'").fetchone())
+    if not exists:
+        return {}
+    return {row["product_id"]:json.loads(row["labels"]) for row in run(f"SELECT * FROM {table}").fetchall()}
 
 
 def load_menu():
@@ -711,16 +799,19 @@ def load_menu():
                     + ",".join([group] * len(missing)) + " ON CONFLICT (id) DO NOTHING",
                     tuple(item[k] for item in missing for k in fields))
         rows = execute("SELECT * FROM mint.products WHERE NOT archived ORDER BY position").fetchall()
-    return [dict(row, available=bool(row["available"])) for row in rows]
+        translations = read_names(execute)
+    return [dict(row, available=bool(row["available"]), names=translations.get(row["id"], {})) for row in rows]
 
 
-def save_product(sql, values, product_id, expected_price=None, expected_fields=None):
+def save_product(sql, values, product_id, expected_price=None, expected_fields=None, translations=None):
     if not st.session_state.get("admin_authenticated", False):
         st.stop()
     with menu_db() as execute:
         changed = execute(sql, values).rowcount
+        if changed == 1 and translations is not None:
+            store_names(execute, product_id, translations)
     if changed != 1:
-        st.warning("Món đã thay đổi. Hãy tải lại trang trước khi sửa tiếp.")
+        st.warning(ui("Món đã thay đổi. Hãy tải lại trang trước khi sửa tiếp.", "This item has changed. Reload the page before editing it again."))
         st.stop()
     select_editor()
     st.session_state.mint_saved = (product_id, expected_price, expected_fields or {})
@@ -737,13 +828,13 @@ def show_saved_price():
     if expected is None and row is None:
         st.success(t("ui_312_19"))
     elif row and row["price"] == expected and all(row[k] == v for k, v in fields.items()):
-        st.success((t("ui_314_20")) + row["name"] + " · " + format_vnd(expected))
+        st.success((t("ui_314_20")) + item_name(row) + " · " + format_vnd(expected))
     else:
         st.warning(t("ui_316_19"))
 
 
 def init_state():
-    if "lang" not in st.session_state:
+    if st.session_state.get("lang") not in LANGUAGES:
         st.session_state.lang = "en"
     previous = {m["id"]: m["price"] for m in st.session_state.get("menu", [])}
     st.session_state.menu = load_menu()
@@ -772,11 +863,26 @@ def init_state():
         st.session_state.last_invoice = None
 
 
+def ui(vi, en):
+    return vi if st.session_state.get("lang", "en") == "vi" else en
+
+
+def option_label(value):
+    labels = {
+        "Đồ uống":"Drinks", "Bánh":"Bakes", "Tất cả":"All", "Chờ xác nhận":"Pending",
+        "Đang pha chế":"Preparing", "Đang giao":"Out for delivery", "Hoàn thành":"Completed",
+        "Đã hủy":"Canceled", "Hôm nay":"Today", "7 ngày qua":"Last 7 days",
+        "30 ngày qua":"Last 30 days", "Tháng này":"This month", "Một ngày":"Single day",
+        "Khoảng ngày":"Date range",
+    }
+    return ui(value, labels.get(value, value))
+
+
 def t(key: str) -> str:
     return TRANSLATIONS[st.session_state.lang].get(key, key)
 
 
-LANGUAGES = {"vi":"Tiếng Việt", "en":"English", "zh":"简体中文", "fr":"Français"}
+LANGUAGES = {"en":"English", "vi":"Tiếng Việt", "zh":"简体中文", "fr":"Français"}
 
 
 def language_picker(key):
@@ -784,7 +890,7 @@ def language_picker(key):
     state[key] = state.lang
     def apply_language():
         state.lang = state[key]
-    st.selectbox("Language / Ngôn ngữ", list(LANGUAGES), format_func=LANGUAGES.get,
+    st.selectbox(local("Ngôn ngữ|Language|语言|Langue"), list(LANGUAGES), format_func=LANGUAGES.get,
                  key=key, on_change=apply_language, label_visibility="collapsed")
 
 
@@ -907,7 +1013,7 @@ def calculate_cart_totals():
             line_items.append({
                 "id": item_id, "line_key": key, "options": options,
                 "details": details(options), "base_price": drink_price,
-                "name": item["name"],
+                "name": item["name"], "names": item.get("names", {}),
                 "qty": qty,
                 "price": unit,
                 "line_total": line_total,
@@ -1127,21 +1233,21 @@ def lucky_wheel():
 def manage_vouchers():
     if not st.session_state.admin_authenticated:
         return
-    st.subheader("Tạo voucher")
-    st.caption("Mỗi mã dùng một lần cho một đơn. Mã đã dùng không được hoàn lại khi hủy đơn.")
+    st.subheader(ui("Tạo voucher", "Create voucher"))
+    st.caption(ui("Mỗi mã dùng một lần cho một đơn. Mã đã dùng không được hoàn lại khi hủy đơn.", "Each voucher works once for one order. Canceled orders do not restore a used voucher."))
     with st.form("create_voucher"):
         a,b = st.columns(2)
-        code = a.text_input("Mã voucher", max_chars=24, placeholder="MINTXMAS").strip().upper()
-        amount = b.number_input("Giảm giá (đ)",1000,1000000,10000,step=1000)
-        minimum = a.number_input("Giá trị đơn tối thiểu sau ưu đãi (đ)",0,10000000,50000,step=1000)
-        expires = b.date_input("Dùng đến hết ngày", mint_today()+timedelta(days=7), min_value=mint_today(),format="DD/MM/YYYY")
-        if st.form_submit_button("Tạo voucher"):
+        code = a.text_input(ui("Mã voucher", "Voucher code"), max_chars=24, placeholder="MINTXMAS").strip().upper()
+        amount = b.number_input(ui("Giảm giá (đ)", "Discount (VND)"),1000,1000000,10000,step=1000)
+        minimum = a.number_input(ui("Giá trị đơn tối thiểu sau ưu đãi (đ)", "Minimum order after promotions (VND)"),0,10000000,50000,step=1000)
+        expires = b.date_input(ui("Dùng đến hết ngày", "Valid through"), mint_today()+timedelta(days=7), min_value=mint_today(),format="DD/MM/YYYY")
+        if st.form_submit_button(ui("Tạo voucher", "Create voucher")):
             if not re.fullmatch("[A-Z0-9_-]{4,24}",code):
-                st.warning("Nhập 4–24 ký tự gồm chữ không dấu, số, dấu gạch dưới hoặc gạch ngang.")
+                st.warning(ui("Nhập 4–24 ký tự gồm chữ không dấu, số, dấu gạch dưới hoặc gạch ngang.", "Use 4–24 letters (A–Z), numbers, underscores or hyphens."))
             elif issue_voucher(code,None,amount,minimum,expires):
-                st.success("Đã tạo mã " + code)
+                st.success(ui("Đã tạo mã ", "Voucher created · ") + code)
             else:
-                st.warning("Mã đã tồn tại. Chọn mã khác.")
+                st.warning(ui("Mã đã tồn tại. Chọn mã khác.", "This code already exists. Choose another code."))
     with menu_db() as run:
         table = voucher_table(run)
         rows = run(f"SELECT * FROM {table} ORDER BY expires DESC,code").fetchall()
@@ -1149,17 +1255,17 @@ def manage_vouchers():
         return
     def status(r):
         if r["redeemed"]:
-            return "Đã dùng"
+            return ui("Đã dùng", "Redeemed")
         if r["expires"] < mint_today().isoformat():
-            return "Hết hạn"
-        return "Đang dùng được" if r["enabled"] else "Đã khóa"
-    st.dataframe([{"Mã":r["code"],"Nguồn":"Vòng quay" if r["owner_day"] else "Admin",
-                   "Giảm":format_vnd(r["amount"]),"Tối thiểu":format_vnd(max(r["minimum"], WHEEL_MIN if r["owner_day"] else 0)),
-                   "Hết hạn":r["expires"],"Trạng thái":status(r),"Đơn":r["redeemed"] or ""} for r in rows],hide_index=True)
+            return ui("Hết hạn", "Expired")
+        return ui("Đang dùng được", "Available") if r["enabled"] else ui("Đã khóa", "Disabled")
+    st.dataframe([{ui("Mã", "Code"):r["code"],ui("Nguồn", "Source"):ui("Vòng quay", "Lucky wheel") if r["owner_day"] else "Admin",
+                   ui("Giảm", "Discount"):format_vnd(r["amount"]),ui("Tối thiểu", "Minimum spend"):format_vnd(max(r["minimum"], WHEEL_MIN if r["owner_day"] else 0)),
+                   ui("Hết hạn", "Expires"):r["expires"],ui("Trạng thái", "Status"):status(r),ui("Đơn", "Order"):r["redeemed"] or ""} for r in rows],hide_index=True)
     live = {r["code"]:r["enabled"] for r in rows if not r["redeemed"] and r["expires"]>=mint_today().isoformat()}
     if live:
-        chosen = st.selectbox("Quản lý mã", list(live))
-        if st.button("Khóa mã" if live[chosen] else "Mở lại mã", key="switch_"+chosen):
+        chosen = st.selectbox(ui("Quản lý mã", "Manage voucher"), list(live))
+        if st.button(ui("Khóa mã", "Disable code") if live[chosen] else ui("Mở lại mã", "Enable code"), key="switch_"+chosen):
             with menu_db() as run:
                 run(f"UPDATE {table} SET enabled=%s WHERE code=%s AND redeemed IS NULL",(1-live[chosen],chosen))
             st.rerun()
@@ -1190,7 +1296,7 @@ def change_status(order, status):
                       (status, order["order_id"], order["status"])).rowcount
     if changed:
         st.rerun()
-    st.warning("Đơn vừa thay đổi. Hãy làm mới danh sách.")
+    st.warning(ui("Đơn vừa thay đổi. Hãy làm mới danh sách.", "This order has changed. Refresh the list."))
 
 
 def render_invoice_html(order: dict) -> str:
@@ -1745,11 +1851,11 @@ def hero(logo, vi):
 <nav class="fan" aria-label="Menu">{nav}</nav>
 <div class="word" aria-label="MINT">
 <svg class="side" viewBox="0 0 400 284" aria-hidden="true"><path d="M0 284V0H84L150 133 216 0H300V284H224V125L173 228H127L76 125V284ZM326 94H400V284H326Z"/><circle cx="363" cy="37" r="37"/></svg>
-<a class="disc" href="#mint-menu" aria-label="Menu"><img src="{drink}" alt="Cacao Mint"><img class="seal" src="{seal}" alt=""></a>
+<a class="disc" href="#mint-menu" aria-label="Menu"><img src="{drink}" alt="{escape(item_name(dict(name='Cacao Mint')))}"><img class="seal" src="{seal}" alt=""></a>
 <svg class="side" viewBox="0 0 400 284" aria-hidden="true"><path d="M0 284V0H65L155 146V0H224V284H160L69 140V284ZM240 0H400V67H356V284H284V67H240Z"/></svg>
 </div>
 <div class="base"><a class="go" href="#mint-menu">{t("ui_918_51")} <span>↓</span></a>
-<div class="copy"><b>Artisan cacao bar · Sài Gòn</b><span lang="en">{t("ui_919_56")}</span></div></div></div>
+<div class="copy"><b>Artisan cacao bar · {local("Sài Gòn|Saigon|西贡|Saïgon")}</b><span lang="en">{t("ui_919_56")}</span></div></div></div>
 <section class="ms" id="mint-story"><img src="{story_photo}" alt="{local('Rót cacao vào ly sữa đá|Pouring cacao into iced milk|将可可倒入冰牛奶中|Cacao versé dans du lait glacé')}">
 <div><small>02 / 04 &nbsp; · &nbsp; {t("ui_921_38")}</small>
 <strong>{t("ui_922_9")}</strong>
@@ -1846,7 +1952,7 @@ def customize(item):
         @st.dialog(local("Bánh|Bakes|烘焙|Pâtisseries") + " · mint.sg")
         def pastry():
             uri = get_drink_image_uri(item.get("image") or "",item["name"],item["id"])
-            st.markdown(f'<div style="text-align:center"><img src="{escape(uri)}" style="height:155px;max-width:100%;object-fit:contain"><div style="font:bold 24px Georgia">{escape(item["name"])}</div><p>{escape(description(item,st.session_state.lang))}</p></div>',unsafe_allow_html=True)
+            st.markdown(f'<div style="text-align:center"><img src="{escape(uri)}" style="height:155px;max-width:100%;object-fit:contain"><div style="font:bold 24px Georgia">{escape(item_name(item))}</div><p>{escape(description(item,st.session_state.lang))}</p></div>',unsafe_allow_html=True)
             qty = st.number_input(local("Số lượng|Quantity|数量|Quantité"),1,50,1,key="bake_qty")
             note = st.text_input(local("Ghi chú cho bánh|Note for this pastry|糕点备注|Note pour la pâtisserie"),max_chars=180,key="bake_note")
             if st.button(t("add_to_cart")+" · "+format_vnd(item["price"]*qty),type="primary",use_container_width=True,key="bake_confirm"):
@@ -1860,7 +1966,7 @@ def customize(item):
         flavors = FLAVORS.get(uid, [])
         st.markdown(f'<div style="display:flex;align-items:center;gap:18px;margin-bottom:8px">'
                     f'<img width="88" height="88" style="object-fit:contain;background:transparent" src="{escape(get_drink_image_uri(item["image"],item["name"],uid))}">'
-                    f'<div><strong style="font: bold 22px Georgia">{escape(item["name"])}</strong>'
+                    f'<div><strong style="font: bold 22px Georgia">{escape(item_name(item))}</strong>'
                     f'<br>{format_vnd(item["price"])}</div></div>',unsafe_allow_html=True)
         flavor = st.radio(local("Chọn vị|Flavor|口味|Parfum"), flavors, format_func=local, horizontal=True) if flavors else ""
         size = st.radio(local("Size ly|Cup size|杯型|Taille"), list(SIZES), index=list(SIZES).index("M"),
@@ -1910,7 +2016,7 @@ def render_price_editor(item):
     with st.expander(t("ui_991_21")):
         with st.form(key=key):
             price_update = st.number_input(
-                (t("ui_994_17")) + item["name"],
+                (t("ui_994_17")) + item_name(item),
                 min_value=10000, max_value=2147483647,
                 value=int(item["price"]), step=1000, key=key + "_input",
             )
@@ -1926,14 +2032,14 @@ def render_product_grid(items):
     for start in range(0, len(items), 4):
         columns = st.columns(4)
         for column, item in zip(columns, items[start:start + 4]):
-            name = escape(item["name"])
+            name = escape(item_name(item))
             desc = escape(description(item, lang))
             tag = escape(item.get("tag", ""))
             price = escape(format_vnd(item["price"]))
             image = get_drink_image_uri(item.get("image", ""), item["name"], item["id"])
             with column:
                 st.markdown(
-                    f'<article class="mint-product"><img loading="lazy" src="{escape(image, quote=True)}" alt="{name}">'
+                    f'<article class="mint-product" data-kind="{escape(item["category"] or "")}"><img loading="lazy" src="{escape(image, quote=True)}" alt="{name}">'
                     f'<div class="mint-details"><h3>{name}</h3><p>{desc}</p>'
                     f'<div class="mint-price"><span>{price}</span><small>{tag}</small></div></div></article>',
                     unsafe_allow_html=True,
@@ -2069,7 +2175,7 @@ def menu_section(vi):
     for p in items:
         if category!="all" and p.get("category")!=category:
             continue
-        values = normalize(description(p, st.session_state.lang) + " " + " ".join(p.get(k,"") for k in ("name","desc_vi","desc_en","tag")))
+        values = normalize(" ".join(item_name(p,lang) for lang in LANGUAGES) + " " + description(p, st.session_state.lang) + " " + " ".join(p.get(k,"") for k in ("name","desc_vi","desc_en","tag")))
         if all(word in values for word in words):
             result.append(p)
     cups = sum(st.session_state.cart.values())
@@ -2102,7 +2208,7 @@ def storefront_page():
             with st.container(key="mint_lines"):
                 for line in totals["line_items"]:
                     name, decrease, increase, amount = st.columns([2.4, 0.7, 0.7, 1.2])
-                    name.write(f"{line['name']} × {line['qty']}")
+                    name.write(f"{item_name(line)} × {line['qty']}")
                     if line["details"]:
                         name.text(line["details"])
                     item_id = line["line_key"]
@@ -2128,12 +2234,12 @@ def storefront_page():
                     t("delivery_method"), ["ship", "pickup"],
                     format_func=delivery_labels.get, key="mint_delivery",
                 )
-                cust_name = st.text_input(t("cust_name"), key="mint_cust_name", placeholder="Trần Thảo Vy")
+                cust_name = st.text_input(t("cust_name"), key="mint_cust_name", placeholder=ui("Trần Thảo Vy", "Alex Nguyen"))
                 if not st.session_state.get("mint_cust_phone") and st.session_state.get("pending_phone"):
                     st.session_state.mint_cust_phone = st.session_state.pending_phone
                 cust_phone = st.text_input(t("cust_phone"), key="mint_cust_phone", placeholder="0909 888 777")
                 cust_address = (
-                    st.text_input(t("cust_address"), key="mint_cust_address", placeholder="45 Lê Lợi, Quận 1, TP.HCM")
+                    st.text_input(t("cust_address"), key="mint_cust_address", placeholder=ui("45 Lê Lợi, Quận 1, TP.HCM", "45 Le Loi, District 1, HCMC"))
                     if delivery_option == "ship" else "Mint.saigon · " + contact_info()["address"]
                 )
                 cust_note = st.text_input(t("cust_note"), key="mint_cust_note")
@@ -2235,7 +2341,7 @@ def storefront_page():
 def invoice_document(inv):
     # The invoice template interpolates text into HTML. Escape it for display only.
     printable = {key: escape(value) if isinstance(value, str) else value for key, value in inv.items()}
-    printable["items"] = [dict(item, name=escape(item["name"])) for item in inv["items"]]
+    printable["items"] = [dict(item, name=escape(item_name(item)), details=details(item["options"]) if item.get("options") else item.get("details","")) for item in inv["items"]]
     if inv["delivery_type"] in ("Giao hàng tận nơi", "Nhận tại quán"):
         printable["delivery_type"] = t("delivery_ship" if inv["delivery_type"] == "Giao hàng tận nơi" else "delivery_pickup")
         printable["address"] = printable["address"].replace("Nhận tại quầy Mint.saigon (Quận 1, TP.HCM)", "Mint.saigon · Quận 1, TP.HCM")
@@ -2247,7 +2353,7 @@ def invoice_document(inv):
 
 def invoice_download(inv, markup, prefix):
     st.download_button(t("download_btn"), data='<meta charset="utf-8">' + markup,
-                       file_name=f"HoaDon_{inv['order_id']}.html", mime="text/html",
+                       file_name=f"Invoice_{inv['order_id']}.html", mime="text/html",
                        key=prefix+inv["order_id"], use_container_width=True)
 
 
@@ -2268,8 +2374,8 @@ def add_product_form():
     added = state.get("mint_added")
     latest = next((x for x in state.menu if x["id"] == added), None)
     if latest:
-        st.success(f"Đã lưu {latest['name']} · {format_vnd(latest['price'])}")
-        if st.button("＋ Thêm món tiếp theo", key="another_" + slug):
+        st.success(ui(f"Đã lưu {item_name(latest)} · {format_vnd(latest['price'])}", f"Saved {item_name(latest)} · {format_vnd(latest['price'])}"))
+        if st.button(ui("＋ Thêm món tiếp theo", "＋ Add another item"), key="another_" + slug):
             state.pop("mint_added", None)
             state.mint_draft = uuid4().hex
         else:
@@ -2282,48 +2388,51 @@ def add_product_form():
     draft_area = st.empty()
     with draft_area.form("add_" + slug, clear_on_submit=False):
         c1, c2, c3 = st.columns([2, 1, 1])
-        kind = st.selectbox("Loại món", ["Đồ uống","Bánh"],key="kind_"+slug)
-        name = c1.text_input("Tên món (VD: Cacao Matcha)", key="name_" + slug).strip()
-        price = c2.number_input("Giá bán (VNĐ)", min_value=10000, max_value=2147483647,
+        kind = st.selectbox(ui("Loại món", "Item type"), ["Đồ uống","Bánh"],format_func=option_label,key="kind_"+slug)
+        name = c1.text_input(ui("Tên món (VD: Cacao Matcha)", "Original item name (e.g. Matcha Cacao)"), key="name_" + slug).strip()
+        translations = name_inputs(slug)
+        price = c2.number_input(ui("Giá bán (VNĐ)", "Price (VND)"), min_value=10000, max_value=2147483647,
                                 step=1000, value=50000, key="amount_" + slug)
-        tag = c3.text_input("Nhãn nổi bật", value="New", key="tag_" + slug).strip()
-        vi = st.text_input("Mô tả tiếng Việt", key="vi_" + slug).strip()
-        en = st.text_input("Mô tả tiếng Anh", key="en_" + slug).strip()
-        upload = st.file_uploader("Ảnh món (không bắt buộc)", type=["png", "jpg", "jpeg", "webp"],
+        tag = c3.text_input(ui("Nhãn nổi bật", "Badge"), value="New", key="tag_" + slug).strip()
+        vi = st.text_input(ui("Mô tả tiếng Việt", "Vietnamese description"), key="vi_" + slug).strip()
+        en = st.text_input(ui("Mô tả tiếng Anh", "English description"), key="en_" + slug).strip()
+        upload = st.file_uploader(ui("Ảnh món (không bắt buộc)", "Item photo (optional)"), type=["png", "jpg", "jpeg", "webp"],
                                   key="photo_" + slug)
-        submit = st.form_submit_button("Lưu món mới", type="primary", use_container_width=True)
+        submit = st.form_submit_button(ui("Lưu món mới", "Save new item"), type="primary", use_container_width=True)
     if not submit:
         return
     if not name:
-        st.error("Bạn cần nhập tên món trước khi lưu.")
+        st.error(ui("Bạn cần nhập tên món trước khi lưu.", "Enter an item name before saving."))
         return
     try:
         photo = encode_upload(upload) if upload is not None else ""
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-        st.error("Không đọc được ảnh. Hãy chọn ảnh PNG, JPG, WebP khác hoặc bỏ ảnh rồi lưu lại.")
+        st.error(ui("Không đọc được ảnh. Hãy chọn ảnh PNG, JPG, WebP khác hoặc bỏ ảnh rồi lưu lại.", "Cannot open this image. Try another PNG, JPG or WebP file, or remove the photo."))
         return
     fields = dict(id=slug, name=name, price=int(price), category="bakes" if kind=="Bánh" else "other",
                   desc_vi=vi or ("Bánh Mint.saigon" if kind=="Bánh" else "Cacao thủ công đặc biệt tại Mint.saigon."),
                   desc_en=en or ("Mint.saigon bakery" if kind=="Bánh" else "Special handcrafted cacao at Mint.saigon."),
                   image=photo, tag=tag, available=True)
     with menu_db() as execute:
-        execute("""INSERT INTO mint.products
+        inserted = execute("""INSERT INTO mint.products
                    (id,name,price,category,desc_vi,desc_en,image,tag,available,archived,revision)
                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,false,1)
                    ON CONFLICT (id) DO NOTHING""", tuple(fields.values()))
+        if inserted.rowcount == 1 and translations:
+            store_names(execute, slug, translations)
     state.menu = load_menu()
     saved = next((x for x in state.menu if x["id"] == slug), None)
     if not saved:
-        st.error("Chưa đọc lại được món từ kho dữ liệu. Hãy thử lưu lại.")
+        st.error(ui("Chưa đọc lại được món từ kho dữ liệu. Hãy thử lưu lại.", "Could not reload the saved item. Try saving again."))
         return
     if any(saved[k] != v for k, v in fields.items()):
-        st.warning("Dữ liệu đã lưu khác với biểu mẫu. Hãy kiểm tra món trong danh sách bên dưới.")
+        st.warning(ui("Dữ liệu đã lưu khác với biểu mẫu. Hãy kiểm tra món trong danh sách bên dưới.", "The saved item differs from the form. Check the list below."))
         state.mint_draft = uuid4().hex
         return slug
     draft_area.empty()
     state.mint_added = slug
-    st.success(f"Đã lưu {name} · {format_vnd(price)}. Món đã có trong cửa hàng.")
-    if st.button("＋ Thêm món tiếp theo", key="another_" + slug):
+    st.success(ui(f"Đã lưu {name} · {format_vnd(price)}. Món đã có trong cửa hàng.", f"Saved {name} · {format_vnd(price)}. The item is now on the menu."))
+    if st.button(ui("＋ Thêm món tiếp theo", "＋ Add another item"), key="another_" + slug):
         state.pop("mint_added", None)
         state.mint_draft = uuid4().hex
         st.rerun()
@@ -2337,13 +2446,13 @@ def select_editor(uid=None):
 def storage_check():
     dsn = get_secret("SUPABASE_DB_URL")
     if not dsn:
-        st.warning("Đang dùng SQLite trên máy chạy app. Chưa kết nối Supabase. Hãy thêm SUPABASE_DB_URL vào Streamlit Secrets.")
+        st.warning(ui("Đang dùng SQLite trên máy chạy app. Chưa kết nối Supabase. Hãy thêm SUPABASE_DB_URL vào Streamlit Secrets.", "Using local SQLite. Add SUPABASE_DB_URL to Streamlit Secrets to connect to Supabase."))
     else:
-        st.caption("Đang dùng PostgreSQL qua SUPABASE_DB_URL")
-    if not st.button("Kiểm tra kết nối Supabase", key="check_storage"):
+        st.caption(ui("Đang dùng PostgreSQL qua SUPABASE_DB_URL", "Using PostgreSQL via SUPABASE_DB_URL"))
+    if not st.button(ui("Kiểm tra kết nối Supabase", "Check Supabase connection"), key="check_storage"):
         return
     if not dsn:
-        st.info("Supabase → Connect → Session pooler. Dùng chuỗi PostgreSQL có mật khẩu cơ sở dữ liệu.")
+        st.info(ui("Supabase → Connect → Session pooler. Dùng chuỗi PostgreSQL có mật khẩu cơ sở dữ liệu.", "In Supabase, select Connect → Session pooler. Use the PostgreSQL connection string with your database password."))
         return
     try:
         with psycopg.connect(dsn, sslmode="require", connect_timeout=8,
@@ -2357,13 +2466,13 @@ def storage_check():
                 current_setting('transaction_read_only') AS readonly""").fetchone()
             host = conn.info.host.lower()
         source = "Supabase" if host.endswith((".supabase.co", ".pooler.supabase.com")) else "PostgreSQL"
-        st.success(f"Đã kết nối {source} · Đọc được {info['products']} món và {info['invoices']} hóa đơn.")
+        st.success(ui(f"Đã kết nối {source} · Đọc được {info['products']} món và {info['invoices']} hóa đơn.", f"Connected to {source} · Read {info['products']} items and {info['invoices']} invoices."))
         if not info["can_insert"] or not info["can_update"] or info["readonly"] == "on":
-            st.warning("Chưa đủ quyền ghi hoặc cập nhật hóa đơn.")
+            st.warning(ui("Chưa đủ quyền ghi hoặc cập nhật hóa đơn.", "The database user cannot create or update invoices."))
         else:
-            st.caption("Có quyền INSERT và UPDATE trên bảng hóa đơn. Phép kiểm tra không tạo đơn thử.")
+            st.caption(ui("Có quyền INSERT và UPDATE trên bảng hóa đơn. Phép kiểm tra không tạo đơn thử.", "Invoice INSERT and UPDATE permissions are available. This check does not create an order."))
     except (psycopg.Error, ValueError) as exc:
-        st.error("Không kiểm tra được hai bảng mint.products và mint.shop_invoices. Kiểm tra kết nối và quyền đọc. Mã lỗi " + (getattr(exc, "sqlstate", None) or type(exc).__name__))
+        st.error(ui("Không kiểm tra được hai bảng mint.products và mint.shop_invoices. Kiểm tra kết nối và quyền đọc. Mã lỗi ", "Cannot check mint.products and mint.shop_invoices. Check the connection and read permissions. Error code ") + (getattr(exc, "sqlstate", None) or type(exc).__name__))
 
 
 def sales_summary(orders, start, end):
@@ -2389,7 +2498,7 @@ def sales_summary(orders, start, end):
         seen = set()
         for item in order["items"]:
             uid = item.get("id") or item["name"]
-            row = products.setdefault(uid, dict(name=item["name"], qty=0, count=0, gross=0))
+            row = products.setdefault(uid, dict(name=item_name(item), qty=0, count=0, gross=0))
             row["qty"] += item["qty"]
             day["qty"] += item["qty"]
             row["gross"] += item["qty"] * item["price"]
@@ -2402,48 +2511,48 @@ def sales_summary(orders, start, end):
 
 def render_sales(orders):
     today = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
-    st.subheader("Doanh thu và món bán chạy")
-    st.caption("Chỉ tính đơn hoàn thành, theo ngày đặt tại Việt Nam. Doanh thu đã trừ ưu đãi và không gồm phí giao hàng.")
+    st.subheader(ui("Doanh thu và món bán chạy", "Sales and bestsellers"))
+    st.caption(ui("Chỉ tính đơn hoàn thành, theo ngày đặt tại Việt Nam. Doanh thu đã trừ ưu đãi và không gồm phí giao hàng.", "Completed orders only, grouped by order date in Vietnam. Sales exclude delivery fees and reflect all discounts."))
     left, right = st.columns(2)
-    period = left.selectbox("Kỳ báo cáo", ["Hôm nay", "7 ngày qua", "30 ngày qua", "Tháng này",
-                                            "Một ngày", "Khoảng ngày"], index=1, key="sales_period")
+    period = left.selectbox(ui("Kỳ báo cáo", "Report period"), ["Hôm nay", "7 ngày qua", "30 ngày qua", "Tháng này",
+                                            "Một ngày", "Khoảng ngày"], index=1, format_func=option_label, key="sales_period")
     end = today
     if period == "Một ngày":
-        start = end = right.date_input("Ngày đặt hàng", today, max_value=today, format="DD/MM/YYYY", key="sales_single")
+        start = end = right.date_input(ui("Ngày đặt hàng", "Order date"), today, max_value=today, format="DD/MM/YYYY", key="sales_single")
     elif period == "Khoảng ngày":
-        dates = right.date_input("Từ ngày đến ngày", (today-timedelta(days=6), today),
+        dates = right.date_input(ui("Từ ngày đến ngày", "Start and end dates"), (today-timedelta(days=6), today),
                                  max_value=today, format="DD/MM/YYYY", key="sales_range")
         if len(dates) != 2:
-            st.info("Chọn thêm ngày kết thúc để xem báo cáo.")
+            st.info(ui("Chọn thêm ngày kết thúc để xem báo cáo.", "Select an end date to see the report."))
             return
         start, end = dates
     else:
         start = today.replace(day=1) if period == "Tháng này" else today - timedelta(
             days={"Hôm nay":0, "7 ngày qua":6, "30 ngày qua":29}[period])
-        right.caption(f"Từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}")
-    st.button("Làm mới báo cáo", key="reload_sales")
+        right.caption(ui(f"Từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}", f"From {start:%d/%m/%Y} to {end:%d/%m/%Y}"))
+    st.button(ui("Làm mới báo cáo", "Refresh report"), key="reload_sales")
     days, ranked, skipped = sales_summary(orders, start, end)
     if skipped:
-        st.warning(f"Có {skipped} đơn hoàn thành thiếu ngày hợp lệ nên không thể xếp vào báo cáo.")
+        st.warning(ui(f"Có {skipped} đơn hoàn thành thiếu ngày hợp lệ nên không thể xếp vào báo cáo.", f"{skipped} completed orders excluded due to missing or invalid dates."))
     totals = {k:sum(d[k] for d in days.values()) for k in ("net","count","qty","shipping","discount")}
     a, b, c = st.columns(3)
-    a.metric("Doanh thu bán hàng", format_vnd(totals["net"]))
-    b.metric("Đơn hoàn thành", totals["count"])
-    c.metric("Số món", totals["qty"])
+    a.metric(ui("Doanh thu bán hàng", "Net sales"), format_vnd(totals["net"]))
+    b.metric(ui("Đơn hoàn thành", "Completed orders"), totals["count"])
+    c.metric(ui("Số món", "Items sold"), totals["qty"])
     if not totals["count"]:
-        st.info("Chưa có đơn hoàn thành trong kỳ này. Kiểm tra trạng thái ở tab Đơn hàng hoặc chọn kỳ khác.")
+        st.info(ui("Chưa có đơn hoàn thành trong kỳ này. Kiểm tra trạng thái ở tab Đơn hàng hoặc chọn kỳ khác.", "No completed orders in this period. Check the Orders tab or choose another period."))
         return
-    st.caption(f'Bình quân mỗi đơn {format_vnd(totals["net"]/totals["count"])} · Ưu đãi {format_vnd(totals["discount"])} · Phí giao hàng {format_vnd(totals["shipping"])}')
-    st.markdown("#### Doanh thu từng ngày")
+    st.caption(ui(f'Bình quân mỗi đơn {format_vnd(totals["net"]/totals["count"])} · Ưu đãi {format_vnd(totals["discount"])} · Phí giao hàng {format_vnd(totals["shipping"])}', f'Average order {format_vnd(totals["net"]/totals["count"])} · Discounts {format_vnd(totals["discount"])} · Delivery fees {format_vnd(totals["shipping"])}'))
+    st.markdown(ui("#### Doanh thu từng ngày", "#### Daily sales"))
     if len(days) > 1:
-        st.bar_chart([{"Ngày":d.isoformat(), "Doanh thu (₫)":v["net"]} for d,v in days.items()],
-                     x="Ngày", y="Doanh thu (₫)", color="#087E75", height=240)
-    st.dataframe([{"Ngày":d.strftime("%d/%m/%Y"), "Doanh thu":format_vnd(v["net"]),
-                   "Đơn":v["count"], "Số món":v["qty"], "Ưu đãi":format_vnd(v["discount"]),
-                   "Phí giao hàng":format_vnd(v["shipping"])} for d,v in reversed(days.items())],
+        st.bar_chart([{ui("Ngày", "Date"):d.isoformat(), ui("Doanh thu (₫)", "Sales (₫)"):v["net"]} for d,v in days.items()],
+                     x=ui("Ngày", "Date"), y=ui("Doanh thu (₫)", "Sales (₫)"), color="#087E75", height=240)
+    st.dataframe([{ui("Ngày", "Date"):d.strftime("%d/%m/%Y"), ui("Doanh thu", "Sales"):format_vnd(v["net"]),
+                   ui("Đơn", "Orders"):v["count"], ui("Số món", "Items sold"):v["qty"], ui("Ưu đãi", "Discounts"):format_vnd(v["discount"]),
+                   ui("Phí giao hàng", "Delivery fees"):format_vnd(v["shipping"])} for d,v in reversed(days.items())],
                  hide_index=True, use_container_width=True, height=min(360, 40+35*len(days)))
-    st.markdown("#### Món bán chạy")
-    st.caption("Xếp theo số lượng, gồm cả món tặng. Các size và topping của cùng một món được gộp lại. Giá trị từng món tính trước ưu đãi của đơn.")
+    st.markdown(ui("#### Món bán chạy", "#### Bestsellers"))
+    st.caption(ui("Xếp theo số lượng, gồm cả món tặng. Các size và topping của cùng một món được gộp lại. Giá trị từng món tính trước ưu đãi của đơn.", "Ranked by quantity, including free items. Sizes and toppings are grouped by item. Item sales are shown before order discounts."))
     if ranked:
         bars = []
         for r in ranked[:5]:
@@ -2451,9 +2560,9 @@ def render_sales(orders):
             bars.append(f'<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:1em"><b>{escape(r["name"])}</b><span>{r["qty"]}</span></div>'
                         f'<div style="margin-top:5px;background:#e0eee9;border-radius:8px"><div style="background:#087e75;height:9px;border-radius:8px;width:{width:.3f}%"></div></div></div>')
         st.html("".join(bars))
-        st.dataframe([{"Hạng":i, "Tên món":r["name"], "Số lượng":r["qty"],
-                       "Tỷ trọng":f'{100*r["qty"]/totals["qty"]:.1f}%', "Số đơn":r["count"],
-                       "Trước ưu đãi":format_vnd(r["gross"])} for i,r in enumerate(ranked,1)],
+        st.dataframe([{ui("Hạng", "Rank"):i, ui("Tên món", "Item name"):r["name"], ui("Số lượng", "Quantity"):r["qty"],
+                       ui("Tỷ trọng", "Share"):f'{100*r["qty"]/totals["qty"]:.1f}%', ui("Số đơn", "Orders"):r["count"],
+                       ui("Trước ưu đãi", "Before discounts"):format_vnd(r["gross"])} for i,r in enumerate(ranked,1)],
                      hide_index=True, use_container_width=True)
 
 
@@ -2469,7 +2578,7 @@ def admin_page():
     if not st.session_state.admin_authenticated:
         pin = get_secret("ADMIN_PIN")
         if not pin:
-            st.info("Hãy đặt ADMIN_PIN trong Streamlit Secrets để mở trang quản trị.")
+            st.info(ui("Hãy đặt ADMIN_PIN trong Streamlit Secrets để mở trang quản trị.", "Set ADMIN_PIN in Streamlit Secrets to access the dashboard."))
             return
         pin_input = st.text_input(t("admin_login_prompt") + " (Password: 1234)", type="password", key="mint_login_pin")
         if st.button(t("admin_login_btn")):
@@ -2480,7 +2589,7 @@ def admin_page():
                 st.error(t("admin_wrong_pin"))
         return
 
-    if st.sidebar.button("🚪 Đăng xuất Admin"):
+    if st.sidebar.button(ui("🚪 Đăng xuất Admin", "🚪 Sign out")):
         st.session_state.admin_authenticated = False
         select_editor()
         st.session_state.pop("mint_added", None)
@@ -2492,7 +2601,7 @@ def admin_page():
     with st.container(key="mint_connection"):
         storage_check()
     tab_orders, tab_menu, tab_settings, tab_sales, tab_codes = st.tabs(
-        ["Đơn hàng", "Thực đơn", "Cài đặt", "Doanh thu", "Voucher"]
+        [ui("Đơn hàng", "Orders"), ui("Thực đơn", "Menu"), ui("Cài đặt", "Settings"), ui("Doanh thu", "Sales"), ui("Voucher", "Vouchers")]
     )
     with tab_codes:
         manage_vouchers()
@@ -2501,62 +2610,62 @@ def admin_page():
 
     # TAB 1: QUẢN LÝ ĐƠN HÀNG & DOANH THU
     with tab_orders:
-        st.button("Làm mới đơn hàng", key="reload_orders")
+        st.button(ui("Làm mới đơn hàng", "Refresh orders"), key="reload_orders")
         if not orders:
-            st.info("Chưa có đơn hàng.")
+            st.info(ui("Chưa có đơn hàng.", "No orders yet."))
         total_rev = sum(o["subtotal"] - o["discount"] for o in orders if o["status"]=="Hoàn thành")
         total_disc = sum(o["discount"] for o in orders if o["status"]=="Hoàn thành")
 
         m1, m2, m3 = st.columns(3)
-        m1.metric("Doanh thu đơn hoàn thành", format_vnd(total_rev))
-        m2.metric("Tổng số đơn hàng", f"{len(orders)} đơn")
-        m3.metric("Tổng giảm giá", format_vnd(total_disc))
+        m1.metric(ui("Doanh thu đơn hoàn thành", "Net sales from completed orders"), format_vnd(total_rev))
+        m2.metric(ui("Tổng số đơn hàng", "Total orders"), ui(f"{len(orders)} đơn", f"{len(orders)}"))
+        m3.metric(ui("Tổng giảm giá", "Total discounts"), format_vnd(total_disc))
 
         st.divider()
-        status_filter = st.selectbox("Lọc đơn theo trạng thái", ["Tất cả", "Chờ xác nhận", "Đang pha chế", "Đang giao", "Hoàn thành", "Đã hủy"])
+        status_filter = st.selectbox(ui("Lọc đơn theo trạng thái", "Filter by status"), ["Tất cả", "Chờ xác nhận", "Đang pha chế", "Đang giao", "Hoàn thành", "Đã hủy"], format_func=option_label)
         for idx, order in enumerate(orders):
             if status_filter != "Tất cả" and status_filter != order["status"]:
                 continue
             with st.expander(
-                f"🧾 {order['order_id']} | {order['customer']} — {format_vnd(order['total'])} [{order['status']}]",
+                f"🧾 {order['order_id']} | {order['customer']} — {format_vnd(order['total'])} [{option_label(order['status'])}]",
                 expanded=(idx == 0),
             ):
                 markup = invoice_document(order)
                 st.html(markup)
                 invoice_download(order, markup, "admin_")
                 new_status = st.selectbox(
-                    "Cập nhật trạng thái đơn",
+                    ui("Cập nhật trạng thái đơn", "Update order status"),
                     options=["Chờ xác nhận", "Đang pha chế", "Đang giao", "Hoàn thành", "Đã hủy"],
                     index=["Chờ xác nhận", "Đang pha chế", "Đang giao", "Hoàn thành", "Đã hủy"].index(order["status"]),
-                    key=f"status_{order['order_id']}_{order['status']}",
+                    format_func=option_label, key=f"status_{order['order_id']}_{order['status']}",
                 )
-                if st.button("Lưu trạng thái", key="update_"+order["order_id"], disabled=new_status == order["status"]):
+                if st.button(ui("Lưu trạng thái", "Save status"), key="update_"+order["order_id"], disabled=new_status == order["status"]):
                     change_status(order, new_status)
 
     # TAB 2: QUẢN LÝ MENU & UPLOAD ẢNH
     with tab_menu:
-        with st.expander("＋ Thêm món mới", expanded=bool(st.session_state.get("mint_added"))):
+        with st.expander(ui("＋ Thêm món mới", "＋ Add new item"), expanded=bool(st.session_state.get("mint_added"))):
             focus_id = add_product_form()
         st.divider()
-        st.subheader(f"📋 Danh sách món hiện tại ({len(st.session_state.menu)})")
-        find = st.text_input("Tìm món cần sửa", placeholder="Nhập tên món").strip().casefold()
+        st.subheader(ui(f"📋 Danh sách món hiện tại ({len(st.session_state.menu)})", f"📋 Current menu ({len(st.session_state.menu)})"))
+        find = st.text_input(ui("Tìm món cần sửa", "Find an item"), placeholder=ui("Nhập tên món", "Enter an item name")).strip().casefold()
         for item in sorted(st.session_state.menu, key=lambda x: x["id"] != focus_id):
-            if find not in item["name"].casefold() and item["id"] != focus_id:
+            if find not in " ".join(item_name(item,lg) for lg in LANGUAGES).casefold() and item["id"] != focus_id:
                 continue
             uid = f"{item['id']}_{item['revision']}"
             if st.session_state.get("mint_editor") != uid:
                 with st.container(border=True):
                     summary, action = st.columns([3, 1.4], vertical_alignment="center")
                     image_uri = get_drink_image_uri(item["image"], item["name"], item["id"])
-                    status = "Đang mở bán" if item["available"] else "Tạm hết món"
+                    status = ui("Đang mở bán", "Available") if item["available"] else ui("Tạm hết món", "Sold out")
                     summary.markdown(
                         '<div style="display:flex;align-items:center;gap:14px">'
                         f'<img src="{escape(image_uri, quote=True)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px">'
-                        f'<div style="overflow-wrap:anywhere"><strong>{escape(item["name"])}</strong><br>'
+                        f'<div style="overflow-wrap:anywhere"><strong>{escape(item_name(item))}</strong><br>'
                         f'<small>{format_vnd(item["price"])} · {status}</small></div></div>',
                         unsafe_allow_html=True,
                     )
-                    action.button("✏️ Chỉnh sửa món", key=f"open_{uid}", use_container_width=True,
+                    action.button(ui("✏️ Chỉnh sửa món", "✏️ Edit item"), key=f"open_{uid}", use_container_width=True,
                                   on_click=select_editor, args=(uid,))
                 continue
             with st.form(f"edit_{uid}", clear_on_submit=False):
@@ -2564,35 +2673,37 @@ def admin_page():
                 with photo:
                     st.image(get_drink_image_uri(item["image"], item["name"], item["id"]), width=110)
                 with details:
-                    name = st.text_input("Tên món", value=item["name"], key=f"name_edit_{uid}").strip()
-                    vi = st.text_area("Ghi chú món (tiếng Việt)", value=item["desc_vi"] or "",
+                    name = st.text_input(ui("Tên món", "Original item name"), value=item["name"], key=f"name_edit_{uid}").strip()
+                    translations = name_inputs(uid, item)
+                    vi = st.text_area(ui("Ghi chú món (tiếng Việt)", "Vietnamese description"), value=item["desc_vi"] or "",
                                       height=90, key=f"note_vi_{uid}").strip()
-                    en = st.text_area("Ghi chú món (tiếng Anh)", value=item["desc_en"] or "",
+                    en = st.text_area(ui("Ghi chú món (tiếng Anh)", "English description"), value=item["desc_en"] or "",
                                       height=90, key=f"note_en_{uid}").strip()
-                    price_update = st.number_input("Giá bán (VNĐ)", min_value=10000, max_value=2147483647,
+                    price_update = st.number_input(ui("Giá bán (VNĐ)", "Price (VND)"), min_value=10000, max_value=2147483647,
                                                    step=1000, value=item["price"], key=f"price_{uid}")
-                    avail = st.checkbox("Đang mở bán", value=item["available"], key=f"avail_{uid}")
-                    upload = st.file_uploader("Đổi ảnh món", type=["png", "jpg", "jpeg", "webp"],
+                    avail = st.checkbox(ui("Đang mở bán", "Available"), value=item["available"], key=f"avail_{uid}")
+                    upload = st.file_uploader(ui("Đổi ảnh món", "Replace photo"), type=["png", "jpg", "jpeg", "webp"],
                                               key=f"img_{uid}")
                 with actions:
-                    save = st.form_submit_button("💾 Cập nhật", type="primary", use_container_width=True)
-                    st.form_submit_button("Hủy chỉnh sửa", on_click=select_editor, use_container_width=True)
-                    remove = st.form_submit_button("🗑️ Xóa món", use_container_width=True)
+                    save = st.form_submit_button(ui("💾 Cập nhật", "💾 Update"), type="primary", use_container_width=True)
+                    st.form_submit_button(ui("Hủy chỉnh sửa", "Cancel editing"), on_click=select_editor, use_container_width=True)
+                    remove = st.form_submit_button(ui("🗑️ Xóa món", "🗑️ Delete item"), use_container_width=True)
             if save:
                 if not name:
-                    st.error("Tên món không được để trống. Các thay đổi chưa được lưu.")
+                    st.error(ui("Tên món không được để trống. Các thay đổi chưa được lưu.", "Enter an item name. Your changes have not been saved."))
                     continue
                 try:
                     image = encode_upload(upload) if upload is not None else item["image"]
                 except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-                    st.error("Không đọc được ảnh. Hãy chọn ảnh khác hoặc bỏ ảnh tải lên rồi cập nhật lại.")
+                    st.error(ui("Không đọc được ảnh. Hãy chọn ảnh khác hoặc bỏ ảnh tải lên rồi cập nhật lại.", "Cannot open this image. Choose another file or remove the upload and try again."))
                     continue
                 save_product("""UPDATE mint.products SET name=%s,desc_vi=%s,desc_en=%s,
                                 price=%s,available=%s,image=%s,revision=revision+1
                                 WHERE id=%s AND revision=%s AND NOT archived""",
                              (name,vi,en,int(price_update),avail,image,item["id"],item["revision"]),
                              item["id"],int(price_update),
-                             dict(name=name,desc_vi=vi,desc_en=en,available=avail))
+                             dict(name=name,desc_vi=vi,desc_en=en,available=avail),
+                             translations if translations != item.get("names", {}) else None)
             elif remove:
                 save_product("""UPDATE mint.products SET archived=true,available=false,revision=revision+1
                                 WHERE id=%s AND revision=%s AND NOT archived""",
@@ -2601,24 +2712,24 @@ def admin_page():
     # TAB 3: CẤU HÌNH BANNER KHUYẾN MÃI & TÀI KHOẢN VIETQR
     with tab_settings:
         contact_settings()
-        st.subheader("🎁 Chương trình khuyến mãi Banner")
-        promo_on = st.toggle("Bật khuyến mãi Mua 2 Tặng 1 toàn cửa hàng", value=st.session_state.promo_active)
+        st.subheader(ui("🎁 Chương trình khuyến mãi Banner", "🎁 Store promotion"))
+        promo_on = st.toggle(ui("Bật khuyến mãi Mua 2 Tặng 1 toàn cửa hàng", "Enable Buy 2, Get 1 Free across the store"), value=st.session_state.promo_active)
         if promo_on != st.session_state.promo_active:
             st.session_state.promo_active = promo_on
             st.rerun()
 
-        st.subheader("🏦 Thông tin tài khoản nhận chuyển khoản (VietQR)")
+        st.subheader(ui("🏦 Thông tin tài khoản nhận chuyển khoản (VietQR)", "🏦 Bank details for VietQR"))
         with st.form("bank_form"):
-            b_id = st.text_input("Mã ngân hàng (VD: MB, VCB, TCB, ACB, BIDV)", value=st.session_state.bank_info["bank_id"])
-            b_acc = st.text_input("Số tài khoản", value=st.session_state.bank_info["account_no"])
-            b_name = st.text_input("Tên chủ tài khoản (viết hoa không dấu)", value=st.session_state.bank_info["account_name"])
-            if st.form_submit_button("Lưu thông tin ngân hàng"):
+            b_id = st.text_input(ui("Mã ngân hàng (VD: MB, VCB, TCB, ACB, BIDV)", "Bank code (e.g. MB, VCB, TCB, ACB, BIDV)"), value=st.session_state.bank_info["bank_id"])
+            b_acc = st.text_input(ui("Số tài khoản", "Account number"), value=st.session_state.bank_info["account_no"])
+            b_name = st.text_input(ui("Tên chủ tài khoản (viết hoa không dấu)", "Account holder (uppercase, no accents)"), value=st.session_state.bank_info["account_name"])
+            if st.form_submit_button(ui("Lưu thông tin ngân hàng", "Save bank details")):
                 st.session_state.bank_info = {
                     "bank_id": b_id.strip().upper(),
                     "account_no": b_acc.strip(),
                     "account_name": b_name.strip().upper(),
                 }
-                st.success("Đã cập nhật tài khoản VietQR!")
+                st.success(ui("Đã cập nhật tài khoản VietQR!", "VietQR account updated."))
 
 
 CONTACT_DEFAULTS = {
@@ -2658,16 +2769,16 @@ def contact_settings():
     if not st.session_state.get("admin_authenticated"):
         return
     info = contact_info()
-    with st.expander("Thông tin quán và trang Liên hệ"):
-        st.caption("Nội dung này hiển thị công khai. Để trống thông tin chưa có.")
+    with st.expander(ui("Thông tin quán và trang Liên hệ", "Store details and contact page")):
+        st.caption(ui("Nội dung này hiển thị công khai. Để trống thông tin chưa có.", "These details are public. Leave any unavailable fields blank."))
         with st.form("edit_contact"):
-            for key, label in [("address","Địa chỉ nhận món"), ("hours","Giờ mở cửa"),
-                               ("phone","Điện thoại"), ("email","Email"), ("social","Tên mạng xã hội hoặc đường dẫn https://…")]:
+            for key, label in [("address",ui("Địa chỉ nhận món", "Pickup address")), ("hours",ui("Giờ mở cửa", "Opening hours")),
+                               ("phone",ui("Điện thoại", "Phone")), ("email","Email"), ("social",ui("Tên mạng xã hội hoặc đường dẫn https://…", "Social handle or https:// link"))]:
                 info[key] = st.text_input(label, value=info[key], key="contact_"+key).strip()
-            for lang, label in [("vi","Ý tưởng hình thành"), ("en","Câu chuyện tiếng Anh")]:
+            for lang, label in [("vi",ui("Ý tưởng hình thành", "Our story (Vietnamese)")), ("en",ui("Câu chuyện tiếng Anh", "Our story (English)"))]:
                 key = "story_" + lang
                 info[key] = st.text_area(label, value=info[key], height=145, key="contact_"+key).strip()
-            if st.form_submit_button("Lưu thông tin quán"):
+            if st.form_submit_button(ui("Lưu thông tin quán", "Save store details")):
                 from urllib.parse import urlsplit
                 try:
                     url = urlsplit(info["social"])
@@ -2675,7 +2786,7 @@ def contact_settings():
                 except ValueError:
                     valid = False
                 if "://" in info["social"] and not valid:
-                    st.error("Hãy nhập đường dẫn đầy đủ bắt đầu bằng https://")
+                    st.error(ui("Hãy nhập đường dẫn đầy đủ bắt đầu bằng https://", "Enter a full URL beginning with https://"))
                     return
                 pg = bool(get_secret("SUPABASE_DB_URL"))
                 table = "mint.contact_info" if pg else "mint_contact_info"
@@ -2687,9 +2798,9 @@ def contact_settings():
                     run(f"INSERT INTO {table}(id,details) VALUES(1,%s) ON CONFLICT(id) DO UPDATE SET details=excluded.details",
                         (json.dumps(info, ensure_ascii=False),))
                 if contact_info() == info:
-                    st.success("Đã lưu thông tin trên trang Liên hệ.")
+                    st.success(ui("Đã lưu thông tin trên trang Liên hệ.", "Contact details saved."))
                 else:
-                    st.warning("Hãy kiểm tra lại thông tin vừa lưu.")
+                    st.warning(ui("Hãy kiểm tra lại thông tin vừa lưu.", "Check the saved details."))
 
 
 def contact_page(store):
@@ -2779,7 +2890,7 @@ def mint_footer(contact):
             def switch_footer():
                 st.session_state.lang = st.session_state.mint_footer_locale
             st.session_state.mint_footer_locale = lang
-            st.radio("Language", list(LANGUAGES), key="mint_footer_locale", horizontal=True,
+            st.radio(local("Ngôn ngữ|Language|语言|Langue"), list(LANGUAGES), key="mint_footer_locale", horizontal=True,
                      format_func={"vi":"VI","en":"EN","zh":"中","fr":"FR"}.get,
                      label_visibility="collapsed", on_change=switch_footer)
 
@@ -2861,7 +2972,7 @@ def instructions():
     state = st.session_state
     menu = [
         {
-            "name": item["name"],
+            "name": item_name(item),
             "price_vnd": int(item["price"]), "is_bake": item["category"]=="bakes",
             "available": bool(item.get("available", True)),
             "description": description(item, state.lang),
@@ -2996,7 +3107,7 @@ def main():
 }
 .st-key-mint_collection button[aria-pressed=true]{background:#91e2d7!important;border-color:#006d62!important}
 .st-key-mint_collection button[aria-pressed=true] p{color:#241710!important}
-.st-key-mint_shop .mint-product img[alt$="Cookie"],.st-key-mint_shop .mint-product img[alt$="Brownie"],.st-key-mint_shop .mint-product img[alt$="Muffin"],.st-key-mint_shop .mint-product img[alt$="Cake"]{padding:11%}
+.st-key-mint_shop .mint-product[data-kind="bakes"] img{padding:11%}
 [role=dialog]:has(.st-key-wheel_phone){background:linear-gradient(140deg,#e2faf0,#fffaf1 51%,#ffefd9)!important}
 [role=dialog]:has(.st-key-wheel_phone) [data-testid=stForm]{background:#ffffff91;border:1px solid #c2dcd2;border-radius:18px;padding:14px}
 [role=dialog]:has(.st-key-wheel_phone) button[kind*=primary]{border:0!important;border-radius:22px!important;background:#006f63!important;box-shadow:0 3px 0 #004e42}
